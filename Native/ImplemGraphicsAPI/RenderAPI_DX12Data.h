@@ -26,6 +26,7 @@ class	CDX12BufferHandles : public CBufferAbstract
 public:
 	ID3D12Resource	*m_D3D12HostVisible[SBufferHandles::HOST_VISIBLE_BUFFER_NUMBER];
 	s32				m_D3D12SizeHostVisible[SBufferHandles::HOST_VISIBLE_BUFFER_NUMBER];
+	u32				m_D3D12CopySize[SBufferHandles::HOST_VISIBLE_BUFFER_NUMBER];
 
 	void	InitD3D12()
 	{
@@ -33,19 +34,11 @@ public:
 		{
 			m_D3D12HostVisible[iBuffer] = null;
 			m_D3D12SizeHostVisible[iBuffer] = -1;
+			m_D3D12CopySize[iBuffer] = 0;
 		}
 	}
 
-	void	DestroyD3D12()
-	{
-		for (u32 iBuffer = 0; iBuffer < SBufferHandles::HOST_VISIBLE_BUFFER_NUMBER; ++iBuffer)
-		{
-			if (m_D3D12HostVisible[iBuffer] != null)
-				m_D3D12HostVisible[iBuffer]->Release();
-			m_D3D12HostVisible[iBuffer] = null;
-			m_D3D12SizeHostVisible[iBuffer] = -1;
-		}
-	}
+	void	DestroyD3D12();
 
 	CDX12BufferHandles()
 	{

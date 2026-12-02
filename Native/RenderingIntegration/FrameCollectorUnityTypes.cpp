@@ -11,6 +11,8 @@
 #include <pk_render_helpers/include/render_features/rh_features_basic.h>
 #include "UnityBatchDrawer_Billboard.h"
 #include "UnityBatchDrawer_Billboard_GPU.h"
+#include "UnityBatchDrawer_Billboard_GPUStorage.h"
+#include "UnityBatchDrawer_Mesh_GPUStorage.h"
 #include "UnityBatchDrawer_Ribbon.h"
 #include "UnityBatchDrawer_Decal.h"
 #include "UnityBatchDrawer_Triangle.h"
@@ -36,6 +38,14 @@ PRendererCacheBase	CUnityFrameCollector::CreateRendererCache(const PRendererData
 	const TArray<SUnitySceneView>	&views = RTManager.GetScene().SceneViews();
 	UnityGfxRenderer				deviceType = RTManager.GetDeviceType();
 
+	// Only a prediction, see CPKFXScene::IsGPUStorageLayer: never skip anything a CPU drawer
+	// would need on the strength of it.
+	const bool isGPUStorage =	(renderer->m_RendererType == Renderer_Billboard ||
+								 renderer->m_RendererType == Renderer_Mesh) &&
+								RTManager.GetScene().IsGPUStorageLayer(particleDesc);
+
+	// Sized for every renderer, including GPU-simulated ones that never read it: five small buffer
+	// handles per view at preload, versus an out-of-bounds read if the prediction above is wrong.
 	if (renderer->m_RendererType == Renderer_Mesh || renderer->m_RendererType == Renderer_Light || renderer->m_RendererType == Renderer_Sound || renderer->m_RendererType == Renderer_Decal)
 	{
 		if (!PK_VERIFY(rendererCache->m_UnityMeshInfoPerViews.Resize(1)))
@@ -52,7 +62,9 @@ PRendererCacheBase	CUnityFrameCollector::CreateRendererCache(const PRendererData
 			rendererCache->m_UnityMeshInfoPerViews[i].Init(deviceType);
 		}
 	}
-	
+
+	rendererCache->m_GPUStorage = isGPUStorage;
+
 	renderer->m_RendererCache = rendererCache;
 
 	bool succeeded = false;
@@ -156,9 +168,17 @@ PRendererCacheBase	CUnityFrameCollector::CreateRendererCache(const PRendererData
 						}
 					}
 				}
-				const SRendererDeclaration::SAdditionalFieldDefinition *emissive = renderer->m_Declaration.FindAdditionalFieldDefinition(BasicRendererProperties::SID_Emissive_EmissiveColor());
-				bool isEmissive3 = (emissive != null &&  emissive->m_Type == BaseType_Float3) ? true : false;
-				rendererCache->CreateUnityMesh(rendererCount, m_UseGPUBillboarding, isEmissive3);
+				const SRendererDeclaration::SAdditionalFieldDefinition	*emissive = renderer->m_Declaration.FindAdditionalFieldDefinition(BasicRendererProperties::SID_Emissive_EmissiveColor());
+				const bool	isEmissive3 = (emissive != null && emissive->m_Type == BaseType_Float3);
+
+				if (!isGPUStorage)
+					rendererCache->CreateUnityMesh(rendererCount, m_UseGPUBillboarding, isEmissive3);
+				else
+				{
+					rendererCache->m_UnityMeshIdx = rendererCount;
+					rendererCache->m_UnityMeshIsEmissive3 = isEmissive3;
+				}
+
 				{
 					PK_SCOPEDLOCK_WRITE(m_CacheLock);
 					m_RendererCaches.PushBack(rendererCache);
@@ -178,10 +198,30 @@ CRendererBatchDrawer	*CUnityFrameCollector::CreateBillboardingBatch(ERendererCla
 {
 	(void)rendererCache;
 
-	if (gpuStorage)
-		return null;
-
 	CRendererBatchDrawer	*retValue = null;
+
+	// _SimDispatchFallbackOnCPU keeps every other renderer type on CPU storage, so reaching here
+	// with one is a bug rather than a fallback.
+	if (gpuStorage)
+	{
+#if	(PK_PARTICLES_UPDATER_USE_D3D12 != 0)
+		if (rendererType == Renderer_Billboard)
+			retValue = PK_NEW(CUnityBatchDrawer_Billboard_GPUStorage);
+		else if (rendererType == Renderer_Mesh)
+			retValue = PK_NEW(CUnityBatchDrawer_Mesh_GPUStorage);
+		else
+			CLog::Log(PK_ERROR, "CUnityFrameCollector::CreateBillboardingBatch: renderer type %d has no GPU-storage drawer, the layer will not be drawn", (int)rendererType);
+
+		if (retValue != null)
+		{
+			PK_SCOPEDLOCK_WRITE(m_CacheLock);
+			m_Batches.PushBack(retValue);
+		}
+#else
+		CLog::Log(PK_ERROR, "CUnityFrameCollector::CreateBillboardingBatch: GPU storage requires the D3D12 updater, the layer will not be drawn");
+#endif // (PK_PARTICLES_UPDATER_USE_D3D12 != 0)
+		return retValue;
+	}
 
 	switch (rendererType)
 	{

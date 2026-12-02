@@ -18,24 +18,11 @@ namespace PopcornFX
 #if UNITY_EDITOR
 
 	[InitializeOnLoad]
-	public class PKFxMaterialFactoryURPUtils
+	public static class PKFxMaterialFactoryURPRegistration
 	{
-		internal static bool m_CreateFactory = false;
-		static PKFxMaterialFactoryURPUtils()
+		static PKFxMaterialFactoryURPRegistration()
 		{
-			if (PKFxSettings.CheckRenderPipeline() == PKFxSettings.ERenderPipeline.URP && PKFxSettings.MaterialFactory.GetType() != typeof(PKFxMaterialFactoryURP))
-			{
-				m_CreateFactory = true;
-			}
-		}
-
-		static void OnPostprocessAllAssets(string[] importedAssets, string[] deletedAssets, string[] movedAssets, string[] movedFromAssetPaths)
-		{
-			if (m_CreateFactory)
-			{
-				m_CreateFactory = false;
-				PKFxSettings.MaterialFactory = PKFxMaterialFactoryURP.CreateMaterialFactoryURP();
-			}
+			PKFxMaterialFactoryRegistry.Register(PKFxSettings.ERenderPipeline.URP, typeof(PKFxMaterialFactoryURP), PKFxMaterialFactory.FactoryType.URP, "URPMaterialFactory");
 		}
 	}
 
@@ -63,6 +50,9 @@ namespace PopcornFX
 		[HideInInspector] public PKFxRenderFeatureBinding m_TransparentParticleLit2020;
 		[HideInInspector] public PKFxRenderFeatureBinding m_AdditiveParticleLit2020;
 
+		[HideInInspector] public PKFxRenderFeatureBinding m_CPUParticleDistortionAfterTransparents;
+		[HideInInspector] public PKFxRenderFeatureBinding m_CPUParticleDistortionAfterTransparentsLegacy;
+
 		public enum SurfaceType
 		{
 			Opaque,
@@ -73,25 +63,15 @@ namespace PopcornFX
 
 #if UNITY_EDITOR
 		[MenuItem("Assets/Create/PopcornFX/Material Factory/URP")]
-		public static PKFxMaterialFactoryURP CreateMaterialFactoryURP()
+		static void CreateMaterialFactoryURPMenu()
 		{
-			string folderPath = GetSelectedPathOrFallback();
-			string path = Path.Combine(folderPath, "URPMaterialFactory.asset");
+			string				path = Path.Combine(GetSelectedPathOrFallback(), "URPMaterialFactory.asset").Replace('\\', '/');
+			PKFxMaterialFactory	factory = PKFxMaterialFactoryRegistry.CreateAsset(PKFxSettings.ERenderPipeline.URP, path);
 
-			PKFxShadergraphSettingSetter.SetVariantCount();
-
-			PKFxMaterialFactoryURP materialFactoryURP = CreateInstance<PKFxMaterialFactoryURP>();
-			materialFactoryURP.m_FactoryType = FactoryType.URP;
-			materialFactoryURP.SetupFallBackFeatureBinding();
-
-			AssetDatabase.CreateAsset(materialFactoryURP, path);
-			AssetDatabase.SaveAssets();
-
+			if (factory == null)
+				return;
 			EditorUtility.FocusProjectWindow();
-
-			Selection.activeObject = materialFactoryURP;
-
-			return materialFactoryURP;
+			Selection.activeObject = factory;
 		}
 
 #endif
@@ -99,6 +79,48 @@ namespace PopcornFX
 		public override void SetupFallBackFeatureBinding()
 		{
 #if UNITY_2021_1_OR_NEWER
+			if (m_GPUBillboarding_Lit_AnimatedMasked != null)
+				m_RenderFeatureBindings.Add(m_GPUBillboarding_Lit_AnimatedMasked);
+			if (m_GPUBillboarding_Lit_Opaque != null)
+				m_RenderFeatureBindings.Add(m_GPUBillboarding_Lit_Opaque);
+			if (m_GPUBillboarding_Lit_Transparent != null)
+				m_RenderFeatureBindings.Add(m_GPUBillboarding_Lit_Transparent);
+			if (m_GPUBillboarding_Lit_Legacy_AnimatedMasked != null)
+				m_RenderFeatureBindings.Add(m_GPUBillboarding_Lit_Legacy_AnimatedMasked);
+			if (m_GPUBillboarding_Lit_Legacy_Opaque != null)
+				m_RenderFeatureBindings.Add(m_GPUBillboarding_Lit_Legacy_Opaque);
+			if (m_GPUBillboarding_Lit_Legacy_Transparent != null)
+				m_RenderFeatureBindings.Add(m_GPUBillboarding_Lit_Legacy_Transparent);
+			if (m_GPUBillboarding_AnimatedMasked != null)
+				m_RenderFeatureBindings.Add(m_GPUBillboarding_AnimatedMasked);
+			if (m_GPUBillboarding_Opaque != null)
+				m_RenderFeatureBindings.Add(m_GPUBillboarding_Opaque);
+			if (m_GPUBillboarding_Transparent != null)
+				m_RenderFeatureBindings.Add(m_GPUBillboarding_Transparent);
+			if (m_GPUBillboarding_Legacy_AnimatedMasked != null)
+				m_RenderFeatureBindings.Add(m_GPUBillboarding_Legacy_AnimatedMasked);
+			if (m_GPUBillboarding_Legacy_Opaque != null)
+				m_RenderFeatureBindings.Add(m_GPUBillboarding_Legacy_Opaque);
+			if (m_GPUBillboarding_Legacy_Transparent != null)
+				m_RenderFeatureBindings.Add(m_GPUBillboarding_Legacy_Transparent);
+			if (m_GPUBillboardFallbacks != null)
+				m_RenderFeatureBindings.Add(m_GPUBillboardFallbacks);
+			if (m_GPUMesh_Lit_Opaque != null)
+				m_RenderFeatureBindings.Add(m_GPUMesh_Lit_Opaque);
+			if (m_GPUMesh_Lit_Transparent != null)
+				m_RenderFeatureBindings.Add(m_GPUMesh_Lit_Transparent);
+			if (m_GPUMesh_Lit_Legacy_Opaque != null)
+				m_RenderFeatureBindings.Add(m_GPUMesh_Lit_Legacy_Opaque);
+			if (m_GPUMesh_Lit_Legacy_Transparent != null)
+				m_RenderFeatureBindings.Add(m_GPUMesh_Lit_Legacy_Transparent);
+			if (m_GPUMesh_Opaque != null)
+				m_RenderFeatureBindings.Add(m_GPUMesh_Opaque);
+			if (m_GPUMesh_Transparent != null)
+				m_RenderFeatureBindings.Add(m_GPUMesh_Transparent);
+			if (m_GPUMesh_Legacy_Opaque != null)
+				m_RenderFeatureBindings.Add(m_GPUMesh_Legacy_Opaque);
+			if (m_GPUMesh_Legacy_Transparent != null)
+				m_RenderFeatureBindings.Add(m_GPUMesh_Legacy_Transparent);
 			// Meshes:
 			if (m_TransparentMeshUnlitLegacy != null)
 				m_RenderFeatureBindings.Add(m_TransparentMeshUnlitLegacy);
@@ -169,8 +191,11 @@ namespace PopcornFX
 				m_RenderFeatureBindings.Add(m_AdditiveParticleUnlitLegacy);
 			if (m_AlphaBlendDecal != null)
 				m_RenderFeatureBindings.Add(m_AlphaBlendDecal);
+
 			if (m_CPUParticleDistortion != null)
 				m_RenderFeatureBindings.Add(m_CPUParticleDistortion);
+			if (m_CPUParticleDistortionDefault != null)
+				m_RenderFeatureBindings.Add(m_CPUParticleDistortionDefault);
 
 #elif UNITY_2020_3_OR_NEWER
 			// Meshes:
@@ -219,6 +244,44 @@ namespace PopcornFX
 				m_RenderFeatureBindings.Add(m_VertexBillboardingOpaqueLegacy);
 		}
 
+		public override PKFxRenderFeatureBinding ResolveBatchBinding(SBatchDesc batchDesc)
+		{
+			if (PKFxSettings.EnableDistortion &&
+				PKFxSettings.URPDistortionAfterTransparents &&
+				batchDesc.HasShaderVariationFlag(EShaderVariationFlags.Has_DistortionMap))
+			{
+				_LoadDistortionAfterTransparentsBindingsIFN();
+				if (m_CPUParticleDistortionAfterTransparents != null && m_CPUParticleDistortionAfterTransparents.IsMatchingRendererDesc(batchDesc))
+					return m_CPUParticleDistortionAfterTransparents;
+				if (m_CPUParticleDistortionAfterTransparentsLegacy != null && m_CPUParticleDistortionAfterTransparentsLegacy.IsMatchingRendererDesc(batchDesc))
+					return m_CPUParticleDistortionAfterTransparentsLegacy;
+			}
+			return base.ResolveBatchBinding(batchDesc);
+		}
+
+		private void _LoadDistortionAfterTransparentsBindingsIFN()
+		{
+#if UNITY_EDITOR
+			// Factory assets created before these bindings existed do not have the script default references.
+			const string kFolder = "Packages/com.persistant-studios.popcornfx.urp/Runtime/Assets/";
+
+			bool loaded = false;
+
+			if (m_CPUParticleDistortionAfterTransparents == null)
+			{
+				m_CPUParticleDistortionAfterTransparents = AssetDatabase.LoadAssetAtPath<PKFxRenderFeatureBinding>(kFolder + "URP_CPUParticle_DistortionAfterTransparents.asset");
+				loaded |= m_CPUParticleDistortionAfterTransparents != null;
+			}
+			if (m_CPUParticleDistortionAfterTransparentsLegacy == null)
+			{
+				m_CPUParticleDistortionAfterTransparentsLegacy = AssetDatabase.LoadAssetAtPath<PKFxRenderFeatureBinding>(kFolder + "URP_CPUParticle_DistortionAfterTransparentsLegacy.asset");
+				loaded |= m_CPUParticleDistortionAfterTransparentsLegacy != null;
+			}
+			if (loaded && EditorUtility.IsPersistent(this))
+				EditorUtility.SetDirty(this);
+#endif
+		}
+
 		public override void SetupMeshRenderer(SBatchDesc batchDesc, GameObject gameObject, PKFxMeshInstancesRenderer meshRenderer)
 		{
 			_SetupMeshRenderer(batchDesc, gameObject, meshRenderer);
@@ -234,14 +297,18 @@ namespace PopcornFX
 				return null;
 			}
 			Material material = null;
-			PKFxEffectAsset.MaterialUIDToIndex index = asset.m_MaterialIndexes.Find(item => item.m_UID == batchDesc.m_UID && item.m_Quality == PKFxManager.StoredQualityLevel);
-			if (index.m_Idx != -1)
+			PKFxEffectAsset.MaterialUIDToIndex index = asset.m_MaterialIndexes.Find(item => item.m_UID == batchDesc.m_UID && item.m_Quality == PKFxManager.StoredQualityLevel && item.m_GPUStorage == batchDesc.m_GPUStorage);
+			if (index == null)
+				Debug.LogError("[PopcornFX] No material entry for renderer " + batchDesc.m_UID + (batchDesc.m_GPUStorage ? " (GPU storage)" : "") + " in " + asset.name);
+			else if (index.m_Idx >= 0 && index.m_Idx < asset.m_Materials.Count)
 				material = asset.m_Materials[index.m_Idx];
 			else
 				Debug.LogError("[PopcornFX] Trying to resolve material from PKFxEffectAsset that is not holding materials");
 			if (material == null)
 				return null;
 			material.renderQueue = m_RenderQueue + batchDesc.m_DrawOrder;
+			if (PKFxSettings.EnableDistortion && batchDesc.HasShaderVariationFlag(EShaderVariationFlags.Has_DistortionMap))
+				PKFxDistortionRendererFeature.WatchMaterial(material);
 			return material;
 		}
 

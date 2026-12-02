@@ -1,0 +1,21 @@
+{
+    "name": "Unity.PopcornFX.URP.Editor",
+    "rootNamespace": "",
+    "references": [
+        "Unity.PopcornFX.Runtime",
+        "Unity.PopcornFX.Editor",
+        "Unity.PopcornFX.URP",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

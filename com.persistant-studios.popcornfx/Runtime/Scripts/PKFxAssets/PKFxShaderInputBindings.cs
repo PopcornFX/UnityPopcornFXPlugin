@@ -101,6 +101,7 @@ namespace PopcornFX
 		public string 			m_AtlasIdPropertyName = "_AtlasId";
 		// Transform UVs:
 		public string			m_TransformUVsRGBOnlyPropertyName = "_TransformUVs_RGBOnly";
+		public string			m_TransformUVsRotationCenterPropertyName = "_TransformUVs_RotationCenter";
 		public string			m_UseVertexColorPropertyName = "_UseVertexColor";
         // AlphaMasks:
         public string			m_AlphaMask1MapPropertyName = "_AlphaMasksTex1";
@@ -291,10 +292,17 @@ namespace PopcornFX
 			{
 				material.SetFloat(m_InvSoftnessDistancePropertyName, batchDesc.m_InvSoftnessDistance);
 			}
+			if (batchDesc.m_GPUStorage && batchDesc.m_Type == ERendererType.Mesh)
+				material.SetVector("_NoColorStreamDefault", batchDesc.m_DiffuseMap == null ? new Vector4(0.0f, 0.0f, 0.0f, 1.0f) : Vector4.one);
 			if (batchDesc.HasShaderVariationFlag(EShaderVariationFlags.Has_TransformUVs) &&
 				!string.IsNullOrEmpty(m_TransformUVsRGBOnlyPropertyName))
 			{
 				material.SetInt(m_TransformUVsRGBOnlyPropertyName, Convert.ToInt32(batchDesc.m_TransformUVs_RGBOnly));
+			}
+			if (batchDesc.HasShaderVariationFlag(EShaderVariationFlags.Has_TransformUVs) &&
+				!string.IsNullOrEmpty(m_TransformUVsRotationCenterPropertyName))
+			{
+				material.SetVector(m_TransformUVsRotationCenterPropertyName, batchDesc.m_TransformUVs_RotationCenter);
 			}
 			if (batchDesc.HasShaderVariationFlag(EShaderVariationFlags.Has_Lighting) && (batchDesc.m_LitFeature != null && batchDesc.m_LitFeature.m_Activated))
 			{
@@ -759,7 +767,7 @@ namespace PopcornFX
 				_EnableMaterialKeywords(material, "PK_HAS_DIFFUSE_RAMP");
 			else
 				_DisableMaterialKeywords(material, "PK_HAS_DIFFUSE_RAMP");
-			// Alpha remap: PK_HAS_ALPHA_REMAP
+			// Alpha remap: PK_HAS_ALPHA_REMAP (helper sets both bare and `_ON` form)
 			if (batchDesc.HasShaderVariationFlag(EShaderVariationFlags.Has_AlphaRemap))
 				_EnableMaterialKeywords(material, "PK_HAS_ALPHA_REMAP");
 			else
@@ -768,7 +776,7 @@ namespace PopcornFX
 			if (batchDesc.HasShaderVariationFlag(EShaderVariationFlags.Has_DistortionMap))
 			{
 				_EnableMaterialKeywords(material, "PK_HAS_DISTORTION");
-				material.SetFloat("_DistortionFactor", PKFxSettings.BlurFactor);
+				material.SetFloat("_DistortionFactor", PKFxSettings.DistortionFactor);
 			}
 			else
 				_DisableMaterialKeywords(material, "PK_HAS_DISTORTION");
@@ -791,6 +799,29 @@ namespace PopcornFX
                 _EnableMaterialKeywords(material, "PK_HAS_ATLAS");
             else
                 _DisableMaterialKeywords(material, "PK_HAS_ATLAS");
+			// Atlas enum (ShaderGraph / GPU-procedural pipeline):
+			// PK_HAS_ATLAS_{NONE, BASIC, WITH_BLEND}. Set alongside the legacy
+			// PK_HAS_ATLAS / PK_HAS_ANIM_BLEND so CPU and GPU shaders coexist.
+			if (batchDesc.HasShaderVariationFlag(EShaderVariationFlags.Has_Atlas))
+			{
+				_DisableMaterialKeywords(material, "PK_HAS_ATLAS_NONE");
+				if (batchDesc.HasShaderVariationFlag(EShaderVariationFlags.Has_AnimBlend))
+				{
+					_DisableMaterialKeywords(material, "PK_HAS_ATLAS_BASIC");
+					_EnableMaterialKeywords(material, "PK_HAS_ATLAS_WITH_BLEND");
+				}
+				else
+				{
+					_DisableMaterialKeywords(material, "PK_HAS_ATLAS_WITH_BLEND");
+					_EnableMaterialKeywords(material, "PK_HAS_ATLAS_BASIC");
+				}
+			}
+			else
+			{
+				_DisableMaterialKeywords(material, "PK_HAS_ATLAS_BASIC");
+				_DisableMaterialKeywords(material, "PK_HAS_ATLAS_WITH_BLEND");
+				_EnableMaterialKeywords(material, "PK_HAS_ATLAS_NONE");
+			}
             // Basic Transform UVs
             if (batchDesc.m_RotateUVs && batchDesc.m_Type != ERendererType.Ribbon)
                 _EnableMaterialKeywords(material, "PK_HAS_ROTATE_UVS");
@@ -808,6 +839,34 @@ namespace PopcornFX
 				_EnableMaterialKeywords(material, "PK_HAS_DISSOLVE");
 			else
 				_DisableMaterialKeywords(material, "PK_HAS_DISSOLVE");
+			if (batchDesc.m_Type == ERendererType.Billboard)
+			{
+				_DisableMaterialKeywords(material, "BB_FeatureC0");
+				_DisableMaterialKeywords(material, "BB_FeatureC1");
+				_DisableMaterialKeywords(material, "BB_FeatureC1_Capsule");
+				_DisableMaterialKeywords(material, "BB_FeatureC2");
+				switch (batchDesc.m_BillboardMode)
+				{
+					case EBillboardMode.AxisAligned:
+					case EBillboardMode.AxisAlignedSpheroid:
+						_EnableMaterialKeywords(material, "BB_FeatureC1");
+						break;
+					case EBillboardMode.AxisAlignedCapsule:
+						_EnableMaterialKeywords(material, "BB_FeatureC1_Capsule");
+						break;
+					case EBillboardMode.PlaneAligned:
+						_EnableMaterialKeywords(material, "BB_FeatureC2");
+						break;
+					default:
+						_EnableMaterialKeywords(material, "BB_FeatureC0");
+						break;
+				}
+				material.SetInt("_BillboardMode", (int)batchDesc.m_BillboardMode);
+				if (batchDesc.HasShaderVariationFlag(EShaderVariationFlags.Has_Size2))
+					_EnableMaterialKeywords(material, "BB_SizeFloat2");
+				else
+					_DisableMaterialKeywords(material, "BB_SizeFloat2");
+			}
 		}
 
 		private bool m_ShowBindings = false;
@@ -903,6 +962,8 @@ namespace PopcornFX
 				{
 					SerializedProperty TransformUVs_RGBOnlyName = serializedObject.FindProperty("m_TransformUVsRGBOnlyPropertyName");
 					TransformUVs_RGBOnlyName.stringValue = EditorGUILayout.TextField("TransformUVs IsRGB Only (Bool): ", TransformUVs_RGBOnlyName.stringValue);
+					SerializedProperty TransformUVs_RotationCenterName = serializedObject.FindProperty("m_TransformUVsRotationCenterPropertyName");
+					TransformUVs_RotationCenterName.stringValue = EditorGUILayout.TextField("TransformUVs Rotation Center (Vector2): ", TransformUVs_RotationCenterName.stringValue);
 				}
 				if (bindingHasMeshRenderer)
 				{

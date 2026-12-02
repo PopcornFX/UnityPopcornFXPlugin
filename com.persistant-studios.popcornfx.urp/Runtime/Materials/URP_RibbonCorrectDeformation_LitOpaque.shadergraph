@@ -38,6 +38,9 @@
         },
         {
             "m_Id": "71f86460c61747f88bff0b1d7805c735"
+        },
+        {
+            "m_Id": "2067ff1817794e6bb0223a65bf2ec613"
         }
     ],
     "m_Keywords": [
@@ -216,6 +219,9 @@
         },
         {
             "m_Id": "ddae00bd951140ec9b250836914a2bb0"
+        },
+        {
+            "m_Id": "cd23257233384c5a8392e7957a755cf2"
         }
     ],
     "m_GroupDatas": [],
@@ -1003,6 +1009,20 @@
                     "m_Id": "67b9f24171ba47219c0b0a51bcb0a558"
                 },
                 "m_SlotId": 0
+            }
+        },
+        {
+            "m_OutputSlot": {
+                "m_Node": {
+                    "m_Id": "cd23257233384c5a8392e7957a755cf2"
+                },
+                "m_SlotId": 0
+            },
+            "m_InputSlot": {
+                "m_Node": {
+                    "m_Id": "8099d07bf9d94965bba2617dd63c18c8"
+                },
+                "m_SlotId": 12
             }
         }
     ],
@@ -2950,6 +2970,9 @@
         },
         {
             "m_Id": "ab2bf967c97047e283a04b870f04bd2b"
+        },
+        {
+            "m_Id": "2067ff1817794e6bb0223a65bf2ec613"
         }
     ]
 }
@@ -3842,6 +3865,9 @@
         },
         {
             "m_Id": "0ffde476b16d4768aeed0e6e41b1dcbb"
+        },
+        {
+            "m_Id": "843cdae3313b4719a019daa71f8ed035"
         },
         {
             "m_Id": "cfe5b434ffe1452c9406f3fa98c8d2ae"
@@ -6745,5 +6771,116 @@
     },
     "m_Space": 2,
     "m_PositionSource": 0
+}
+
+{
+    "m_SGVersion": 1,
+    "m_Type": "UnityEditor.ShaderGraph.Internal.Vector2ShaderProperty",
+    "m_ObjectId": "2067ff1817794e6bb0223a65bf2ec613",
+    "m_Guid": {
+        "m_GuidSerialized": "b35fa8dc-8e72-4611-b4bf-e5a574d47147"
+    },
+    "promotedFromAssetID": "",
+    "promotedFromCategoryName": "",
+    "promotedOrdering": -1,
+    "m_Name": "_TransformUVs_RotationCenter",
+    "m_DefaultRefNameVersion": 1,
+    "m_RefNameGeneratedByDisplayName": "_TransformUVs_RotationCenter",
+    "m_DefaultReferenceName": "_TransformUVs_RotationCenter",
+    "m_OverrideReferenceName": "",
+    "m_GeneratePropertyBlock": true,
+    "m_UseCustomSlotLabel": false,
+    "m_CustomSlotLabel": "",
+    "m_DismissedVersion": 0,
+    "m_Precision": 0,
+    "overrideHLSLDeclaration": false,
+    "hlslDeclarationOverride": 0,
+    "m_Hidden": false,
+    "m_PerRendererData": false,
+    "m_customAttributes": [],
+    "m_Value": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 0.0
+    }
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector2MaterialSlot",
+    "m_ObjectId": "843cdae3313b4719a019daa71f8ed035",
+    "m_Id": 12,
+    "m_DisplayName": "rotationCenter",
+    "m_SlotType": 0,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "rotationCenter",
+    "m_StageCapability": 3,
+    "m_Value": {
+        "x": 0.0,
+        "y": 0.0
+    },
+    "m_DefaultValue": {
+        "x": 0.0,
+        "y": 0.0
+    },
+    "m_Labels": []
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector2MaterialSlot",
+    "m_ObjectId": "156641e9a6614239b62b9f62e51ca6b3",
+    "m_Id": 0,
+    "m_DisplayName": "_TransformUVs_RotationCenter",
+    "m_SlotType": 1,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "Out",
+    "m_StageCapability": 3,
+    "m_Value": {
+        "x": 0.0,
+        "y": 0.0
+    },
+    "m_DefaultValue": {
+        "x": 0.0,
+        "y": 0.0
+    },
+    "m_Labels": []
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.PropertyNode",
+    "m_ObjectId": "cd23257233384c5a8392e7957a755cf2",
+    "m_Group": {
+        "m_Id": ""
+    },
+    "m_Name": "Property",
+    "m_DrawState": {
+        "m_Expanded": true,
+        "m_Position": {
+            "serializedVersion": "2",
+            "x": -2720.0,
+            "y": 969.0000610351562,
+            "width": 230.0,
+            "height": 34.0
+        }
+    },
+    "m_Slots": [
+        {
+            "m_Id": "156641e9a6614239b62b9f62e51ca6b3"
+        }
+    ],
+    "synonyms": [],
+    "m_Precision": 0,
+    "m_PreviewExpanded": true,
+    "m_DismissedVersion": 0,
+    "m_PreviewMode": 0,
+    "m_CustomColors": {
+        "m_SerializableColors": []
+    },
+    "m_Property": {
+        "m_Id": "2067ff1817794e6bb0223a65bf2ec613"
+    }
 }
 

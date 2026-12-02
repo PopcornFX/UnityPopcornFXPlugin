@@ -261,6 +261,8 @@ struct		SParticleSourceBuffers
 		}
 	}
 
+	u32		MissingSourceFlags(u32 shaderVariationFlags, bool isEmissive3) const;
+
 	void	Clear()
 	{
 		m_Indices = null;
@@ -310,6 +312,10 @@ public:
 
 	void	_CopyData(u32 vertexOffset, u32 vertexCount);
 };
+
+//----------------------------------------------------------------------------
+
+void	DropShaderVariationsWithoutSource(CBillboard_Exec_SOA_OAS &exec, u32 &reportedFlags);
 
 class	CBilboard_Exec_BillboardInfo
 {

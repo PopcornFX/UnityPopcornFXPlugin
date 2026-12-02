@@ -32,12 +32,14 @@ namespace PopcornFX
 			public uint		m_UID = 0;
 			public int		m_Idx = -1;
 			public string	m_Quality = "Medium";
+			public bool		m_GPUStorage = false;
 
-			public MaterialUIDToIndex(uint uid = 0, int idx = -1, string quality = "Medium")
+			public MaterialUIDToIndex(uint uid = 0, int idx = -1, string quality = "Medium", bool gpuStorage = false)
 			{
 				m_UID = uid;
 				m_Idx = idx;
 				m_Quality = quality;
+				m_GPUStorage = gpuStorage;
 			}
 		}
 
@@ -369,7 +371,7 @@ namespace PopcornFX
 
 		public void ResetAllCustomMaterials(SerializedProperty mats, SerializedProperty CustomMats)
 		{
-			UnityEngine.Object[] data = AssetDatabase.LoadAllAssetsAtPath("Assets/" + PKFxSettings.UnityPackFxPath + "/" + AssetVirtualPath + ".asset");
+			UnityEngine.Object[] data = AssetDatabase.LoadAllAssetsAtPath(PKFxSettings.UnityPackFxRoot + "/" + AssetVirtualPath + ".asset");
 			foreach (UnityEngine.Object asset in data)
 			{
 				PKFxCustomMaterialInfo info = asset as PKFxCustomMaterialInfo;
@@ -491,15 +493,16 @@ namespace PopcornFX
 			m_Materials[idx] = mat;
 		}
 
-		public void LinkRenderer(int GlobalIdx, string qualityLevel, uint UID)
+		public void LinkRenderer(int GlobalIdx, string qualityLevel, uint UID, bool gpuStorage)
 		{
-			MaterialUIDToIndex index = m_MaterialIndexes.Find(item => item.m_UID == UID && item.m_Quality == qualityLevel);
+			MaterialUIDToIndex index = m_MaterialIndexes.Find(item => item.m_UID == UID && item.m_Quality == qualityLevel && item.m_GPUStorage == gpuStorage);
 			if (index == null)
 			{
 				MaterialUIDToIndex lookup = new MaterialUIDToIndex();
 				lookup.m_Idx = GlobalIdx;
 				lookup.m_UID = UID;
 				lookup.m_Quality = qualityLevel;
+				lookup.m_GPUStorage = gpuStorage;
 				m_MaterialIndexes.Add(lookup);
 			}
 			else

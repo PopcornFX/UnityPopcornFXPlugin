@@ -43,6 +43,7 @@ private:
 	bool				_RenderThread_AllocBillboardingBuffers(const SGeneratedInputs &genInputs);
 	bool				_RenderThread_SetupBuffersRibbons(const SGeneratedInputs &toMap);
 	bool				_PrepareCopySOA2AOS(u32 idx);
+	void				_EndModifyBuffers(const PopcornFX::SUnityRenderContext &ctx, u32 viewCount);
 
 private:
 	TArray<SUnityMeshInfoPerView>	m_UnityMeshInfoPerViews;
@@ -61,6 +62,9 @@ private:
 	// Can we fill the buffer?
 	bool							m_MeshIsValid;
 	bool							m_IsEmissive3 = false;
+	PCRectangleList					m_AtlasList;
+
+	u32								m_ReportedMissingSourceFlags = 0;
 
 	// --------------------------------------
 	// Billboarding buffers:
@@ -71,7 +75,9 @@ private:
 
 	// Mapped Unity buffers:
 	TArray<void*>				m_MappedVtxBuffer;
-	void						*m_MappedIdxBuffer;
+	TArray<void*>				m_MappedIdxBuffer;
+	u32							m_MappedIdxFullSize = 0;
+	u32							m_MappedIdxCopySize = 0;
 
 	// --------------------------------------
 	// FINAL SOA TO AOS COPY:

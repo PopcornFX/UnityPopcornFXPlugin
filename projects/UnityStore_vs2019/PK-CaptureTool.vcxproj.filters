@@ -1,0 +1,605 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Common">
+      <UniqueIdentifier>{8EEA3EAC-7A8C-6982-6347-7DD64F88F0D2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Common\PKFX">
+      <UniqueIdentifier>{B659DD28-220F-561E-AB03-50F517B84C22}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Headers">
+      <UniqueIdentifier>{C196CD9C-2D76-4C38-368E-D70EA2ECB299}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Headers\PK-ZLib">
+      <UniqueIdentifier>{89BA71F6-F545-DFBA-FE56-62AF6A613BBB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Headers\src">
+      <UniqueIdentifier>{58CD68E3-C482-E1D8-4D77-DBAFB92BD8DC}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Sources">
+      <UniqueIdentifier>{89565304-F535-D29F-FE4D-5D766AAC3801}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Sources\libpng">
+      <UniqueIdentifier>{D482333B-C050-2741-A9E4-9767955103A6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Sources\libpng\arm">
+      <UniqueIdentifier>{633E3CDC-4F22-FD31-B882-F784A485E7B3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Sources\src">
+      <UniqueIdentifier>{2031D913-8CE6-5109-15DB-4BE0818F480D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tools">
+      <UniqueIdentifier>{16CF2D0E-82E3-55BF-4B65-F91EB73852F0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Tools\PK-AssetBakerLib">
+      <UniqueIdentifier>{E9DB8DB2-D5D5-B604-BE42-4D15AADB1C71}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="_External">
+      <UniqueIdentifier>{07CD4F05-7337-047C-BC75-B521281FE2D0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="_External\DX">
+      <UniqueIdentifier>{B2545DA7-9EB7-EC4B-473D-2502337FB8CE}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="_External\DX\Headers">
+      <UniqueIdentifier>{5DF51B81-4984-A54A-F2A2-B945DE10B6F0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="_External\GL">
+      <UniqueIdentifier>{09555DA7-F5B7-EC4B-9E3D-25028A7FB8CE}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="_External\GL\Headers">
+      <UniqueIdentifier>{B45C6617-A0EB-EFE0-490A-04DC35780087}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="_External\ImGUI">
+      <UniqueIdentifier>{31A71575-9D32-8339-A643-062E124EDF39}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="_External\ImGUI\Headers">
+      <UniqueIdentifier>{DC56C22C-488E-0AC4-5198-6EE7BD4E31BD}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="_External\SDL">
+      <UniqueIdentifier>{79280893-E5E8-83C9-AE23-CD461AA3C8A5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="_External\SDL\Headers">
+      <UniqueIdentifier>{24A0A594-900C-618F-5900-F9ECC52B83F7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="_Natvis">
+      <UniqueIdentifier>{D972AB51-4552-2AED-4E6A-B5C3BAC8904E}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\..\Plugins\CodecImage_PNG\libpng-1.6.55-prefixed\png.h">
+      <Filter>Sources\libpng</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\Plugins\CodecImage_PNG\libpng-1.6.55-prefixed\pngconf.h">
+      <Filter>Sources\libpng</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\Plugins\CodecImage_PNG\libpng-1.6.55-prefixed\pngdebug.h">
+      <Filter>Sources\libpng</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\Plugins\CodecImage_PNG\libpng-1.6.55-prefixed\pnginfo.h">
+      <Filter>Sources\libpng</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\Plugins\CodecImage_PNG\libpng-1.6.55-prefixed\pnglibconf.h">
+      <Filter>Sources\libpng</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\Plugins\CodecImage_PNG\libpng-1.6.55-prefixed\pngprefix.h">
+      <Filter>Sources\libpng</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\Plugins\CodecImage_PNG\libpng-1.6.55-prefixed\pngpriv.h">
+      <Filter>Sources\libpng</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\Plugins\CodecImage_PNG\libpng-1.6.55-prefixed\pngstruct.h">
+      <Filter>Sources\libpng</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\Runtime\libs\zlib-1.3.2\crc32.h">
+      <Filter>Headers\PK-ZLib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\Runtime\libs\zlib-1.3.2\deflate.h">
+      <Filter>Headers\PK-ZLib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\Runtime\libs\zlib-1.3.2\gzguts.h">
+      <Filter>Headers\PK-ZLib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\Runtime\libs\zlib-1.3.2\inffast.h">
+      <Filter>Headers\PK-ZLib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\Runtime\libs\zlib-1.3.2\inffixed.h">
+      <Filter>Headers\PK-ZLib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\Runtime\libs\zlib-1.3.2\inflate.h">
+      <Filter>Headers\PK-ZLib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\Runtime\libs\zlib-1.3.2\inftrees.h">
+      <Filter>Headers\PK-ZLib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\Runtime\libs\zlib-1.3.2\trees.h">
+      <Filter>Headers\PK-ZLib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\Runtime\libs\zlib-1.3.2\zconf.h">
+      <Filter>Headers\PK-ZLib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\Runtime\libs\zlib-1.3.2\zlib.h">
+      <Filter>Headers\PK-ZLib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\Runtime\libs\zlib-1.3.2\zutil.h">
+      <Filter>Headers\PK-ZLib</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\Native\Common\PKFX\FxPlugins.h">
+      <Filter>Common\PKFX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\Native\Common\PKFX\FxStartup.h">
+      <Filter>Common\PKFX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\d3d11.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\d3d11_1.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\d3d11_2.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\d3d11_3.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\d3d11_4.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\d3d11sdklayers.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\d3d11shader.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\d3d12.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\d3d12compatibility.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\d3d12sdklayers.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\d3d12shader.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\d3d12video.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\d3dcommon.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\d3dcompiler.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\d3dx12\d3dx12.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\d3dx12\d3dx12_barriers.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\d3dx12\d3dx12_check_feature_support.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\d3dx12\d3dx12_core.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\d3dx12\d3dx12_default.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\d3dx12\d3dx12_pipeline_state_stream.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\d3dx12\d3dx12_property_format_table.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\d3dx12\d3dx12_render_pass.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\d3dx12\d3dx12_resource_helpers.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\d3dx12\d3dx12_root_signature.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\d3dx12\d3dx12_state_object.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\dxcapi.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\dxcerrors.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\dxcisense.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\dxgi.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\dxgi1_2.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\dxgi1_3.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\dxgi1_4.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\dxgi1_5.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\DX\include\dxgiformat.h">
+      <Filter>_External\DX\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\GL\include\GL\eglew.h">
+      <Filter>_External\GL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\GL\include\GL\glew.h">
+      <Filter>_External\GL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\GL\include\GL\glext.h">
+      <Filter>_External\GL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\GL\include\GL\glfw.h">
+      <Filter>_External\GL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\GL\include\GL\glfw3.h">
+      <Filter>_External\GL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\GL\include\GL\glfw3native.h">
+      <Filter>_External\GL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\GL\include\GL\glxew.h">
+      <Filter>_External\GL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\GL\include\GL\wglew.h">
+      <Filter>_External\GL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_assert.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_atomic.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_audio.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_bits.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_blendmode.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_clipboard.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_config.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_cpuinfo.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_egl.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_endian.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_error.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_events.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_filesystem.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_gamecontroller.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_gesture.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_haptic.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_hints.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_joystick.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_keyboard.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_keycode.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_loadso.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_log.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_main.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_messagebox.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_mouse.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_mutex.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_name.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_opengl.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_opengl_glext.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_opengles.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_opengles2.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_opengles2_gl2.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_opengles2_gl2ext.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_opengles2_gl2platform.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_opengles2_khrplatform.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_pixels.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_platform.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_power.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_quit.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_rect.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_render.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_revision.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_rwops.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_scancode.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_shape.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_stdinc.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_surface.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_system.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_syswm.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_test.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_test_assert.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_test_common.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_test_compare.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_test_crc32.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_test_font.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_test_fuzzer.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_test_harness.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_test_images.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_test_log.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_test_md5.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_test_random.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_thread.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_timer.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_touch.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_types.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_version.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\SDL_video.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\begin_code.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\SDL2\include\close_code.h">
+      <Filter>_External\SDL\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\imgui\imconfig.h">
+      <Filter>_External\ImGUI\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\imgui\imgui.h">
+      <Filter>_External\ImGUI\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\imgui\imgui_internal.h">
+      <Filter>_External\ImGUI\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\imgui\pk_imgui_warnings.h">
+      <Filter>_External\ImGUI\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\imgui\stb_rect_pack.h">
+      <Filter>_External\ImGUI\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\imgui\stb_textedit.h">
+      <Filter>_External\ImGUI\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\External\imgui\stb_truetype.h">
+      <Filter>_External\ImGUI\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\PK-CaptureTool\src\CaptureTool_Capture.h">
+      <Filter>Headers\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\PK-CaptureTool\src\CaptureTool_Scene.h">
+      <Filter>Headers\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\PK-CaptureTool\src\CaptureTool_SnapshotHelper.h">
+      <Filter>Headers\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\PK-CaptureTool\src\CaptureTool_Tests.h">
+      <Filter>Headers\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\PK-CaptureTool\src\precompiled.h">
+      <Filter>Headers\src</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\..\Plugins\CodecImage_PNG\libpng-1.6.55-prefixed\arm\arm_init.c">
+      <Filter>Sources\libpng\arm</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Plugins\CodecImage_PNG\libpng-1.6.55-prefixed\arm\filter_neon.S">
+      <Filter>Sources\libpng\arm</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Plugins\CodecImage_PNG\libpng-1.6.55-prefixed\arm\filter_neon_intrinsics.c">
+      <Filter>Sources\libpng\arm</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Plugins\CodecImage_PNG\libpng-1.6.55-prefixed\arm\palette_neon_intrinsics.c">
+      <Filter>Sources\libpng\arm</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Plugins\CodecImage_PNG\libpng-1.6.55-prefixed\png.c">
+      <Filter>Sources\libpng</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Plugins\CodecImage_PNG\libpng-1.6.55-prefixed\pngerror.c">
+      <Filter>Sources\libpng</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Plugins\CodecImage_PNG\libpng-1.6.55-prefixed\pngget.c">
+      <Filter>Sources\libpng</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Plugins\CodecImage_PNG\libpng-1.6.55-prefixed\pngmem.c">
+      <Filter>Sources\libpng</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Plugins\CodecImage_PNG\libpng-1.6.55-prefixed\pngpread.c">
+      <Filter>Sources\libpng</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Plugins\CodecImage_PNG\libpng-1.6.55-prefixed\pngread.c">
+      <Filter>Sources\libpng</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Plugins\CodecImage_PNG\libpng-1.6.55-prefixed\pngrio.c">
+      <Filter>Sources\libpng</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Plugins\CodecImage_PNG\libpng-1.6.55-prefixed\pngrtran.c">
+      <Filter>Sources\libpng</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Plugins\CodecImage_PNG\libpng-1.6.55-prefixed\pngrutil.c">
+      <Filter>Sources\libpng</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Plugins\CodecImage_PNG\libpng-1.6.55-prefixed\pngset.c">
+      <Filter>Sources\libpng</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Plugins\CodecImage_PNG\libpng-1.6.55-prefixed\pngtrans.c">
+      <Filter>Sources\libpng</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Plugins\CodecImage_PNG\libpng-1.6.55-prefixed\pngwio.c">
+      <Filter>Sources\libpng</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Plugins\CodecImage_PNG\libpng-1.6.55-prefixed\pngwrite.c">
+      <Filter>Sources\libpng</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Plugins\CodecImage_PNG\libpng-1.6.55-prefixed\pngwtran.c">
+      <Filter>Sources\libpng</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Plugins\CodecImage_PNG\libpng-1.6.55-prefixed\pngwutil.c">
+      <Filter>Sources\libpng</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Native\Common\PKFX\FxPlatformGeneric.cpp">
+      <Filter>Common\PKFX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Native\Common\PKFX\FxPlugins.cpp">
+      <Filter>Common\PKFX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Native\Common\PKFX\FxStartup.cpp">
+      <Filter>Common\PKFX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\ExternalLibs\PK-AssetBakerLib\AssetBaker_PKTX_RenderCapture_Render.cpp">
+      <Filter>Tools\PK-AssetBakerLib</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\ExternalLibs\PK-CaptureTool\src\CaptureTool_Capture.cpp">
+      <Filter>Sources\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\ExternalLibs\PK-CaptureTool\src\CaptureTool_GPUContext.cpp">
+      <Filter>Sources\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\ExternalLibs\PK-CaptureTool\src\CaptureTool_Main.cpp">
+      <Filter>Sources\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\ExternalLibs\PK-CaptureTool\src\CaptureTool_Scene.cpp">
+      <Filter>Sources\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\ExternalLibs\PK-CaptureTool\src\CaptureTool_SimulationInterfaces.cpp">
+      <Filter>Sources\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\ExternalLibs\PK-CaptureTool\src\CaptureTool_SnapshotHelper.cpp">
+      <Filter>Sources\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\ExternalLibs\PK-CaptureTool\src\CaptureTool_Tests.cpp">
+      <Filter>Sources\src</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\ExternalLibs\PK-CaptureTool\src\precompiled.cpp">
+      <Filter>Sources\src</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <Natvis Include="..\..\Native\debugger\PopcornFX.natvis">
+      <Filter>_Natvis</Filter>
+    </Natvis>
+  </ItemGroup>
+</Project>

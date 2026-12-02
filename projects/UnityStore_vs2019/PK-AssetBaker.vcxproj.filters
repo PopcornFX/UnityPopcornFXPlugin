@@ -230,6 +230,9 @@
     <ClCompile Include="..\..\ExternalLibs\PK-AssetBaker\AssetBaker_EditorMaterialProxy.cpp">
       <Filter>Sources</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\ExternalLibs\PK-AssetBaker\AssetBaker_RenderCapture.cpp">
+      <Filter>Sources</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\ExternalLibs\PK-AssetBaker\AssetBaker_SimulationInterfaces.cpp">
       <Filter>Sources</Filter>
     </ClCompile>

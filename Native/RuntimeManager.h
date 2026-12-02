@@ -19,7 +19,21 @@
 #include "FxEffect.h"
 
 #include "UnityGraphicsAPI/IUnityInterface.h"
+
+// Unity's profiler header: 'const' on by-value return types, and ctor init lists that don't match
+// the member declaration order. Third-party, do not fix locally.
+#if	defined(PK_COMPILER_GCC)
+#	pragma GCC diagnostic push
+#	pragma GCC diagnostic ignored "-Wignored-qualifiers"
+#	pragma GCC diagnostic ignored "-Wreorder"
+#endif // defined(PK_COMPILER_GCC)
+
 #include "UnityGraphicsAPI/IUnityProfiler.h"
+
+#if	defined(PK_COMPILER_GCC)
+#	pragma GCC diagnostic pop
+#endif // defined(PK_COMPILER_GCC)
+
 #include "FxWindowsGraphicsDefs.h"
 
 #include "AudioApplicationLoopback/ILoopbackCapture.h"
@@ -40,12 +54,14 @@ struct	IUnityGraphicsVulkan;
 #endif
 #if	(PK_BUILD_WITH_D3D12_SUPPORT != 0)
 #include "ImplemGraphicsAPI/RenderAPI_DX12Data.h"
+struct	IUnityGraphicsD3D12v8;
 #endif
 
 __PK_API_BEGIN
 //----------------------------------------------------------------------------
 
 class	CUnityResourceHandlerImage;
+class	CUnityResourceHandlerMesh;
 class	CUnityPseudoFileSystem;
 PK_FORWARD_DECLARE(SetBakedSamplerTask);
 
@@ -115,6 +131,7 @@ public:
 #endif
 #if		(PK_BUILD_WITH_D3D12_SUPPORT != 0)
 	ID3D12Device						*GetDeviceD3D12() const;
+	IUnityGraphicsD3D12v8				*GetUnityGraphicsD3D12() const;
 #endif
 #if		(PK_BUILD_WITH_VULKAN_SUPPORT != 0)
 	IUnityGraphicsVulkan				*GetUnityGraphicsVulkan() { return m_UnityVulkan; }
@@ -231,6 +248,7 @@ public:
 
 		static const SPopcornFxSettings		*m_Settings;
 		CUnityResourceHandlerImage			*m_ImageHandler;
+		CUnityResourceHandlerMesh			*m_MeshHandler;
 
 #if	(PK_LOG_ENABLED != 0)
 		CUnityLog							*m_UnityLogger;
@@ -238,6 +256,7 @@ public:
 #endif
 
 		bool								m_GPUBillboarding;
+		bool								m_GPUSimulation;
 		bool								m_LightRenderer;
 		bool								m_SoundRenderer;
 		bool								m_DecalRenderer;
@@ -286,6 +305,7 @@ private:
 #endif
 #if		(PK_BUILD_WITH_D3D12_SUPPORT != 0)
 	ID3D12Device						*m_DeviceD3D12;
+	IUnityGraphicsD3D12v8				*m_UnityD3D12Interface;
 #endif
 #if		(PK_BUILD_WITH_VULKAN_SUPPORT != 0)
 	IUnityGraphicsVulkan				*m_UnityVulkan;

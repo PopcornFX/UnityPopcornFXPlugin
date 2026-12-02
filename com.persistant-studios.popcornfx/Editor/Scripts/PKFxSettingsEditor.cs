@@ -61,6 +61,8 @@ namespace PopcornFX
 		public static GUIContent useHashAsMaterialNameDialogMessageLabel = new GUIContent("Warning, this action will delete all existing generated materials and recreate them. \nContinue ?");
 
 		public static GUIContent enableLocalizedPages = new GUIContent(" Enable Localized Pages");
+		public static GUIContent distortionFactor = new GUIContent("Distortion factor", "Strength of the distortion particles. Reimport the effects to apply it to existing materials.");
+		public static GUIContent urpDistortionAfterTransparents = new GUIContent("Distort transparent objects", "Draws the distortion particles after all the transparent objects. Needs the PopcornFX distortion renderer feature on the URP renderers. Reimport the effects to apply it to existing materials.");
 		public static GUIContent enableLocalizedPagesByDefault = new GUIContent(" Enable Localized Pages By Default");
 
 		public static GUIContent updateSimManually = new GUIContent(" Call particle simulation update manually");
@@ -73,6 +75,7 @@ namespace PopcornFX
 #else
 		public static GUIContent useGPUBillboarding = new GUIContent(" Enable GPU Billboarding (experimental)");
 #endif
+		public static GUIContent enableGPUSimulation = new GUIContent(" Enable GPU Simulation (experimental, D3D12 only)");
 
 		public static GUIContent enablePopcornFXLightsLabel = new GUIContent(" Enable Light from PopcornFX Effects");
 		public static GUIContent enablePopcornFXAudiosLabel = new GUIContent(" Enable Audio from PopcornFX Effects");
@@ -99,8 +102,29 @@ namespace PopcornFX
 		public static GUIContent ProfilerColorBudgetExceededLabel = new GUIContent(" Budget exceeded color");
 		public static GUIContent ProfilerColorBudgetNormalLabel = new GUIContent(" In budget color");
 
+		// The checks walk the asset database, so they are throttled: this runs on every repaint.
+		public static void DrawSetupBanner()
+		{
+			PKFxSetup.RefreshIfStale(2.0);
+
+			List<string>	issues = new List<string>();
+			ESetupStatus	worst = PKFxSetup.WorstStatus(issues);
+
+			if (worst == ESetupStatus.Ok)
+				return;
+
+			EditorGUILayout.HelpBox("PopcornFX setup is incomplete:\n - " + string.Join("\n - ", issues.ToArray()), worst == ESetupStatus.Error ? MessageType.Error : MessageType.Warning);
+			if (GUILayout.Button("Open the PopcornFX setup"))
+				PKFxSetupWizard.Open();
+			EditorGUILayout.Space();
+		}
+
+		//----------------------------------------------------------------------------
+
 		public static void DrawInspectorUI(bool showBuffers)
 		{
+			DrawSetupBanner();
+
 			using (var category = new PKFxEditorCategory(() => EditorGUILayout.Foldout(PKFxSettings.GeneralCategory, "General")))
 			{
 				PKFxSettings.GeneralCategory = category.IsExpanded();
@@ -304,7 +328,7 @@ namespace PopcornFX
 				else
 				{
 					PKFxSettings.MaxCameraSupport = maxCamValue;
-					PKFxSettingsEditor._AddCameraLayersIFN();
+					PKFxStep_Layers.AddCameraLayersIFN();
 				}
 			}
 			EditorGUILayout.EndHorizontal();
@@ -318,7 +342,7 @@ namespace PopcornFX
 				else
 				{
 					PKFxSettings.EnableEditorCamera = editorCamera;
-					PKFxSettingsEditor._AddCameraLayersIFN();
+					PKFxStep_Layers.AddCameraLayersIFN();
 				}
 			}
 			EditorGUILayout.EndHorizontal();
@@ -566,7 +590,12 @@ namespace PopcornFX
 			if (enableDistortion != PKFxSettings.EnableDistortion)
 			{
 				PKFxSettings.EnableDistortion = enableDistortion;
-				PKFxSettingsEditor._AddCameraLayersIFN();
+				PKFxStep_Layers.AddCameraLayersIFN();
+			}
+			if (PKFxSettings.EnableDistortion && PKFxSettings.CheckRenderPipeline() == PKFxSettings.ERenderPipeline.URP)
+			{
+				PKFxSettings.DistortionFactor = EditorGUILayout.Slider(PKFxSettingsUIUtils.distortionFactor, PKFxSettings.DistortionFactor, 0.0f, 1.0f);
+				PKFxSettings.URPDistortionAfterTransparents = EditorGUILayout.ToggleLeft(PKFxSettingsUIUtils.urpDistortionAfterTransparents, PKFxSettings.URPDistortionAfterTransparents);
 			}
 			PKFxSettings.EnableBlur = EditorGUILayout.ToggleLeft("Enable blur", PKFxSettings.EnableBlur);
 			if (PKFxSettings.EnableBlur)
@@ -588,7 +617,21 @@ namespace PopcornFX
 					}
 				};
 			}
-			
+			bool GPUSimValue = EditorGUILayout.ToggleLeft(PKFxSettingsUIUtils.enableGPUSimulation, PKFxSettings.EnableGPUSimulation);
+			if (PKFxSettings.EnableGPUSimulation != GPUSimValue)
+			{
+				category.EndCb = () =>
+				{
+					if (EditorUtility.DisplayDialog(PKFxSettingsUIUtils.enableGPUSimulation.text, reimportAssetsTriggeredByAction.text, "Yes", "No"))
+					{
+						PKFxSettings.EnableGPUSimulation = GPUSimValue;
+						PKFxManager.SetupPopcornFxSettings(false);
+						if (PKFxSettings.UnityPackFxPath.Length != 0 && PKFxSettings.GetProjetAssetPath())
+							PKFxSettings.ReimportAssets(PKFxSettings.AssetPathList, PKFxSettings.CurrentPlatformName);
+					}
+				};
+			}
+
 			bool LightValue = EditorGUILayout.ToggleLeft(enablePopcornFXLightsLabel, PKFxSettings.EnablePopcornFXLight);
 			if (PKFxSettings.EnablePopcornFXLight != LightValue)
 			{
@@ -795,160 +838,11 @@ namespace PopcornFX
 	{
 		bool	showBuffers = true;
 
-		private static void _AddSortingLayerIFN(string layerName, bool isFirst)
-		{
-			UnityEngine.Object[] tagManager = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset");
-
-			if (tagManager.Length == 0)
-				return;
-
-			SerializedObject tagsAndLayersManager = new SerializedObject(tagManager[0]);
-			SerializedProperty sortingLayersProp = tagsAndLayersManager.FindProperty("m_SortingLayers");
-
-			//serch if the sorting layer already exist
-			for (int i = 0; i < sortingLayersProp.arraySize; ++i)
-			{
-				var layer = sortingLayersProp.GetArrayElementAtIndex(i);
-				if (layer.FindPropertyRelative("name").stringValue == layerName)
-					return;
-			}
-
-			//insert the sorting layer
-			int index = 0;
-			if (!isFirst)
-				index = sortingLayersProp.arraySize;
-			sortingLayersProp.InsertArrayElementAtIndex(index);
-			var newlayer = sortingLayersProp.GetArrayElementAtIndex(index);
-			newlayer.FindPropertyRelative("uniqueID").intValue = UnityEngine.Random.Range(int.MinValue, int.MaxValue);
-			newlayer.FindPropertyRelative("name").stringValue = layerName;
-			tagsAndLayersManager.ApplyModifiedProperties();
-			string beforeOrAfter = isFirst ? "before" : "after";
-			Debug.Log("[PopcornFX] Adding the sorting layer \"" + layerName + "\" " + beforeOrAfter + " \"Default\"");
-		}
-
-		//----------------------------------------------------------------------------
-
-		static internal void _AddCameraLayersIFN()
-		{
-			if (PKFxSettings.ManualCameraLayer)
-				return;
-			UnityEngine.Object[] tagManager = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset");
-
-			if (tagManager.Length == 0)
-				return;
-
-			SerializedObject tagsAndLayersManager = new SerializedObject(tagManager[0]);
-			SerializedProperty layersProp = tagsAndLayersManager.FindProperty("layers");
-
-			List<string> layersToAdd = new List<string>(PKFxManager.CameraLayers);
-			layersToAdd.RemoveRange(PKFxSettings.MaxCameraSupport, layersToAdd.Count - PKFxSettings.MaxCameraSupport);
-			if (PKFxSettings.EnableEditorCamera)
-				layersToAdd.Add(PKFxManager.EditorCameraLayer);
-			if (PKFxSettings.EnableDistortion)
-				layersToAdd.Add(PKFxManager.DistortionLayer);
-
-			//search if the sorting layer already exist
-			for (int i = 0; i < layersProp.arraySize; ++i)
-			{
-				SerializedProperty layer = layersProp.GetArrayElementAtIndex(i);
-
-				if (layer != null && layer.stringValue.Length != 0)
-				{
-					if (PKFxManager.CameraLayers.Contains(layer.stringValue))
-					{
-						int idx = Array.IndexOf(PKFxManager.CameraLayers, layer.stringValue);
-						if (idx >= PKFxSettings.MaxCameraSupport)
-							layer.stringValue = "";
-					}
-					else if (PKFxManager.EditorCameraLayer == layer.stringValue)
-					{
-						if (!PKFxSettings.EnableEditorCamera)
-							layer.stringValue = "";
-					}
-					else if (PKFxManager.DistortionLayer == layer.stringValue)
-					{
-						if (!PKFxSettings.EnableDistortion)
-							layer.stringValue = "";
-					}
-
-					int toAddIdx = layersToAdd.IndexOf(layer.stringValue);
-					if (toAddIdx != -1)
-						layersToAdd.RemoveAt(toAddIdx);
-				}
-			}
-
-			if (layersToAdd.Count == 0)
-			{
-				// Nothing to add
-				tagsAndLayersManager.ApplyModifiedProperties();
-				return;
-			}
-
-			for (int i = layersProp.arraySize - 1; i >= 0; --i)
-			{
-				SerializedProperty layer = layersProp.GetArrayElementAtIndex(i);
-
-				if (layer != null && layer.stringValue.Length == 0)
-				{
-					layer.stringValue = layersToAdd[0];
-					layersToAdd.RemoveAt(0);
-					if (layersToAdd.Count == 0)
-						break;
-				}
-			}
-			tagsAndLayersManager.ApplyModifiedProperties();
-		}
-
-		private static void _CheckForMultipleSettingsObject(PKFxSettings instance)
-		{
-			string[] guids = AssetDatabase.FindAssets("t:PKFxSettings");
-			if (guids.Length > 1)
-			{
-				string instancePath = AssetDatabase.GetAssetPath(instance);
-				string objPaths = "";
-				foreach (var guid in guids)
-				{
-					string path = AssetDatabase.GUIDToAssetPath(guid);
-					if (path != instancePath)
-						objPaths += " - " + path + "\n";
-				}
-				Debug.Assert(false, "[PopcornFX] Found more than one PKFxSettings object, loading " + instancePath + "\nThis objects will not be used: " + objPaths);
-			}
-		}
-
 		public static PKFxSettings GetOrCreateSettingsAsset()
 		{
-			string settingsPath = "Assets/Resources/";
-
-			PKFxSettings instance = Resources.Load<PKFxSettings>(PKFxSettings.kSettingsAssetName);
-
-			_CheckForMultipleSettingsObject(instance);
-			bool newInstance = false;
-			if (instance == null)
-			{
-				string fullPath = Path.Combine(settingsPath, PKFxSettings.kSettingsAssetName + PKFxSettings.kSettingsAssetExtension);
-
-				instance = CreateInstance<PKFxSettings>();
-				newInstance = true;
-
-				AssetDatabase.CreateFolder("Assets", "Resources");
-				AssetDatabase.CreateAsset(instance, fullPath);
-				AssetDatabase.SaveAssets();
-			}
-
-			PKFxSettings.SetInstance(instance);
-
+			PKFxSetup.RunAll();
 			PKFxManager.SetQualityLevelSettings();
-			_AddSortingLayerIFN("PopcornFX", newInstance);
-			_AddSortingLayerIFN("PopcornFXUI", newInstance);
-			_AddCameraLayersIFN();
-
-			PKFxMaterialFactory factory = PKFxSettings.MaterialFactory;
-			if (factory == null)
-			{
-				Debug.Assert(false, "[PopcornFX] Unable to create or find the Material factory, use create menu and assign it the the PKFxSettings");
-			}
-			return instance;
+			return PKFxSettings.Instance;
 		}
 
 		void OnDisable()
@@ -967,14 +861,20 @@ namespace PopcornFX
 
 		static public void OnFirstEditorUpdate()
 		{
+			EditorApplication.update -= OnFirstEditorUpdate;
+
 			if (UnityEditorInternal.InternalEditorUtility.inBatchMode)
 				return;
 
-			PKFxShadergraphSettingSetter.SetVariantCount();
+			// On a project that already went through the setup, keep applying what can be
+			// applied silently. On a first run the wizard drives instead, so that the user sees
+			// what is about to be taken from the project before it is taken.
+			if (PKFxSetup.IsFirstRun)
+			{
+				PKFxSetupWizard.Open();
+				return;
+			}
 			GetOrCreateSettingsAsset();
-
-
-			EditorApplication.update -= OnFirstEditorUpdate;
 		}
 
 		public override void OnInspectorGUI()

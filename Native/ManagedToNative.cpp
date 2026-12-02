@@ -11,6 +11,8 @@
 #include "PKUnity_Log.h"
 #include "PKUnity_FileSystemController.h"
 #include "RuntimeManager.h"
+#include "PKUnity_MeshResourceManager.h"
+#include "PKUnity_MeshBaking.h"
 #include "FxEffect.h"
 #include "FxRendererSubView.h"
 
@@ -267,6 +269,15 @@ extern "C"
 	MANAGED_TO_POPCORN_CONVENTION void	SetCurrentQualityLevel(const char *qualityLvl)
 	{
 		CRuntimeManager::Instance().SetCurrentQualityLevel(qualityLvl);
+	}
+
+	//----------------------------------------------------------------------------
+
+	MANAGED_TO_POPCORN_CONVENTION void	InvalidateGPUStorageBuffers(int rendererGUID)
+	{
+		NEED_PK_MEDIUM_COLLECTION_CREATED(return);
+
+		CRuntimeManager::Instance().GetScene().InvalidateGPUStorageBatchBuffers(rendererGUID);
 	}
 	
 	//----------------------------------------------------------------------------
@@ -1120,4 +1131,94 @@ extern "C"
 #	pragma GCC visibility pop
 #endif
 //----------------------------------------------------------------------------
+	//----------------------------------------------------------------------------
+	//	Unity-sourced mesh resources
+	//----------------------------------------------------------------------------
+
+	namespace
+	{
+		PMeshBaker		g_MeshResourceBaker;
+
+		CUnityResourceHandlerMesh	*_MeshResourceHandler()
+		{
+			if (!CRuntimeManager::IsInstanceInitialized())
+				return null;
+			CRuntimeManager	&manager = CRuntimeManager::Instance();
+			if (manager.m_PopcornFXRuntimeData == null)
+				return null;
+			return manager.m_PopcornFXRuntimeData->m_MeshHandler;
+		}
+	}
+
+	MANAGED_TO_POPCORN_CONVENTION SMeshDataToFill	*MeshResourceDataToFill(int vtxCount, int idxCount, int meshVertexAttributes)
+	{
+		return CRuntimeManager::CreateMeshDataToFill(vtxCount, idxCount, 0, meshVertexAttributes);
+	}
+
+	//----------------------------------------------------------------------------
+
+	MANAGED_TO_POPCORN_CONVENTION void	MeshResourceReleaseDataToFill(SMeshDataToFill *mesh)
+	{
+		if (mesh == null)
+			return;
+		Mem::Destruct(*mesh);
+		PK_FREE(mesh);
+	}
+
+	//----------------------------------------------------------------------------
+
+	MANAGED_TO_POPCORN_CONVENTION ManagedBool	MeshResourceNextSubmesh(const char *name, int meshVertexAttributes)
+	{
+		PK_ASSERT(CCurrentThread::IsMainThread());
+		if (g_MeshResourceBaker == null)
+			g_MeshResourceBaker = PK_NEW(CMeshBaker);
+		if (!PK_VERIFY(g_MeshResourceBaker != null))
+			return ManagedBool_False;
+		return g_MeshResourceBaker->NextSubmesh(name, meshVertexAttributes) ? ManagedBool_True : ManagedBool_False;
+	}
+
+	//----------------------------------------------------------------------------
+
+	MANAGED_TO_POPCORN_CONVENTION ManagedBool	MeshResourceAppendMesh(SMeshDataToFill *mesh, CFloat4x4 transform)
+	{
+		if (!PK_VERIFY(g_MeshResourceBaker != null))
+		{
+			MeshResourceReleaseDataToFill(mesh);
+			return ManagedBool_False;
+		}
+		return g_MeshResourceBaker->AppendMeshToBake(mesh, transform) ? ManagedBool_True : ManagedBool_False;
+	}
+
+	//----------------------------------------------------------------------------
+
+	MANAGED_TO_POPCORN_CONVENTION ManagedBool	MeshResourceCommit(const char *virtualPath)
+	{
+		CUnityResourceHandlerMesh	*handler = _MeshResourceHandler();
+		if (!PK_VERIFY(g_MeshResourceBaker != null) || handler == null || virtualPath == null)
+			return ManagedBool_False;
+
+		PResourceMesh	mesh;
+		if (!g_MeshResourceBaker->Finalize(mesh))
+			return ManagedBool_False;
+		return handler->RegisterMesh(CString(virtualPath), mesh) ? ManagedBool_True : ManagedBool_False;
+	}
+
+	//----------------------------------------------------------------------------
+
+	MANAGED_TO_POPCORN_CONVENTION void	MeshResourceAbort()
+	{
+		if (g_MeshResourceBaker != null)
+			g_MeshResourceBaker->Clear();
+	}
+
+	//----------------------------------------------------------------------------
+
+	MANAGED_TO_POPCORN_CONVENTION void	MeshResourceClearAll()
+	{
+		CUnityResourceHandlerMesh	*handler = _MeshResourceHandler();
+		if (handler != null)
+			handler->UnregisterAll();
+		g_MeshResourceBaker = null;
+	}
+
 } // extern "C"

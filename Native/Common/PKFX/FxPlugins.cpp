@@ -28,7 +28,8 @@
 
 #if !defined(PK_COMPILER_BUILD_COMPILER_D3D) || \
 	!defined(PK_COMPILER_BUILD_COMPILER_UNKNOWN2) || \
-	!defined(PK_COMPILER_BUILD_COMPILER_VULKAN)
+	!defined(PK_COMPILER_BUILD_COMPILER_VULKAN) || \
+	!defined(PK_COMPILER_BUILD_COMPILER_METAL)
 #	error Configuration error: Should be defined in ps_config.h
 #endif
 
@@ -46,6 +47,11 @@
 #	if !defined(USE_COMPILER_BACKEND_VULKAN)
 #		if	(PK_COMPILER_BUILD_COMPILER_VULKAN != 0)
 #			define	USE_COMPILER_BACKEND_VULKAN
+#		endif
+#	endif
+#	if !defined(USE_COMPILER_BACKEND_METAL)
+#		if	(PK_COMPILER_BUILD_COMPILER_METAL != 0)
+#			define	USE_COMPILER_BACKEND_METAL
 #		endif
 #	endif
 #endif
@@ -70,6 +76,9 @@
 #		endif
 #		if defined(USE_COMPILER_BACKEND_VULKAN)
 		PK_PLUGIN_DECLARE(CCompilerBackendGPU_Vulkan);
+#		endif
+#		if defined(USE_COMPILER_BACKEND_METAL)
+		PK_PLUGIN_DECLARE(CCompilerBackendGPU_Metal);
 #		endif
 #	endif
 
@@ -183,6 +192,15 @@ namespace	PKFX
 			success &= (backend != null && CPluginManager::PluginRegister(backend, true, backendPath));
 		}
 #	endif	// defined(USE_COMPILER_BACKEND_VULKAN)
+
+#	if	defined(USE_COMPILER_BACKEND_METAL)
+		if (selected & EPlugin_CompilerBackendMetal)
+		{
+			const char		*backendPath = "Plugins/CBGPU_Metal" PK_PLUGIN_POSTFIX_BUILD PK_PLUGIN_POSTFIX_EXT;
+			IPluginModule	*backend = StartupPlugin_CCompilerBackendGPU_Metal();
+			success &= (backend != null && CPluginManager::PluginRegister(backend, true, backendPath));
+		}
+#	endif	// defined(USE_COMPILER_BACKEND_METAL)
 
 		if (selected & EPlugin_ImageCodecPKIM)
 		{
@@ -348,6 +366,15 @@ namespace	PKFX
 			ShutdownPlugin_CCompilerBackendGPU_Vulkan();
 		}
 #	endif	// defined(USE_COMPILER_BACKEND_VULKAN)
+
+#	if	defined(USE_COMPILER_BACKEND_METAL)
+		if (g_LoadedPlugins & EPlugin_CompilerBackendMetal)
+		{
+			IPluginModule	*backend = GetPlugin_CCompilerBackendGPU_Metal();
+			(backend != null && CPluginManager::PluginRelease(backend));
+			ShutdownPlugin_CCompilerBackendGPU_Metal();
+		}
+#	endif	// defined(USE_COMPILER_BACKEND_METAL)
 
 		if (g_LoadedPlugins & EPlugin_ImageCodecPKIM)
 		{

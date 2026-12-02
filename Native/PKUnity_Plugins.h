@@ -51,7 +51,11 @@ namespace	PKFX
 										EPlugin_ImageCodecPVR |
 										EPlugin_ImageCodecHDR |
 										EPlugin_ImageCodecEXR |
-										EPlugin_MeshCodecFBX,
+										EPlugin_MeshCodecFBX
+#if (PK_GPU_D3D12 != 0)
+										| EPlugin_CompilerBackendD3D
+#endif
+										,
 
 		EPlugin_Runtime				=	EPlugin_CompilerBackendVM
 	};

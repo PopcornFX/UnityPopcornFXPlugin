@@ -44,12 +44,14 @@ private:
 	bool				_RenderThread_AllocBillboardingBuffers(const SGeneratedInputs &genInputs);
 	bool				_RenderThread_SetupBuffersBillboards(const SGeneratedInputs &toMap);
 	bool				_PrepareCopySOA2AOS(u32 idx);
+	void				_EndModifyBuffers(const PopcornFX::SUnityRenderContext &ctx, u32 viewCount);
 
 private:
 	TArray<SUnityMeshInfoPerView>	m_UnityMeshInfoPerViews;
 	CParticleMaterialDescBillboard	m_MaterialDescBillboard;
 	SUnityMeshInfo					m_UnityMeshInfo;
 	CAABB							m_BBox;
+	bool							m_MissingUnityMeshLogged = false;
 
 	PCRectangleList					m_AtlasList;
 
@@ -65,6 +67,9 @@ private:
 	bool							m_MeshIsValid;
 	bool							m_IsEmissive3 = false;
 
+	// Shader variations already reported as unfeedable, see DropShaderVariationsWithoutSource.
+	u32								m_ReportedMissingSourceFlags = 0;
+
 	// --------------------------------------
 	// Billboarding buffers:
 	// --------------------------------------
@@ -73,6 +78,9 @@ private:
 
 	// Mapped Unity buffers:
 	TArray<void*>				m_MappedVtxBuffer;
+	TArray<void*>				m_MappedIdxBuffer;
+	u32							m_MappedIdxFullSize = 0;
+	u32							m_MappedIdxCopySize = 0;
 	void						*m_MappedAtlasesBuffer;
 
 	// --------------------------------------

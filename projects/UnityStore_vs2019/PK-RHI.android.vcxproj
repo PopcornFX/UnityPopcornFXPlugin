@@ -524,7 +524,6 @@
     <ClInclude Include="..\..\ExternalLibs\Runtime\pk_rhi\include\vulkan\VulkanTexture.h" />
     <ClInclude Include="..\..\ExternalLibs\Runtime\pk_rhi\src\D3D11\pv_D3D11.h" />
     <ClInclude Include="..\..\ExternalLibs\Runtime\pk_rhi\src\D3D12\pv_D3D12.h" />
-    <ClInclude Include="..\..\ExternalLibs\Runtime\pk_rhi\src\include\pv_ApiTester.h" />
     <ClInclude Include="..\..\ExternalLibs\Runtime\pk_rhi\src\null\pv_Null.h" />
     <ClInclude Include="..\..\ExternalLibs\Runtime\pk_rhi\src\opengl\pv_OpenGL.h" />
     <ClInclude Include="..\..\ExternalLibs\Runtime\pk_rhi\src\precompiled\rhi_precompiled.h" />

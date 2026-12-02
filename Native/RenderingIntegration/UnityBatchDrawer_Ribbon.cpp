@@ -18,7 +18,6 @@ CUnityBatchDrawer_Ribbon::CUnityBatchDrawer_Ribbon()
 ,	m_ParticleCount(0)
 ,	m_PrevParticleCount(0)
 ,	m_MeshIsValid(false)
-,	m_MappedIdxBuffer(null)
 {
 }
 
@@ -263,6 +262,8 @@ bool CUnityBatchDrawer_Ribbon::AllocBuffers(SRenderContext &ctx)
 			const Drawers::SBase_DrawRequest	*dr = drawPass.m_DrawRequests.First();
 			if (PK_VERIFY(dr != null))
 			{
+				m_AtlasList = static_cast<const Drawers::SRibbon_BillboardingRequest*>(&dr->BaseBillboardingRequest())->m_Atlas;
+				m_IsEmissive3 = false;
 				for (u32 i = 0; i < m_AdditionalInputs.Count(); ++i)
 				{
 					const SRendererFeatureFieldDefinition	&addInput = m_AdditionalInputs[i];
@@ -293,6 +294,12 @@ bool CUnityBatchDrawer_Ribbon::MapBuffers(SRenderContext &ctx)
 	if (!m_MeshIsValid)
 		return true;
 
+	if ((u32)m_UnityMeshInfo.m_VBElemCount < m_VertexCount || (u32)m_UnityMeshInfo.m_IBElemCount < m_IndexCount)
+	{
+		m_MeshIsValid = false;
+		return true;
+	}
+
 	// Here we map the Unity buffers:
 	const u32	vboFullSize = m_UnityMeshInfo.m_VBElemCount * m_UnityMeshInfo.m_VertexStride;
 	const u32	vboMapSize = m_VertexCount * m_UnityMeshInfo.m_VertexStride;
@@ -305,6 +312,27 @@ bool CUnityBatchDrawer_Ribbon::MapBuffers(SRenderContext &ctx)
 	if (!PK_VERIFY(_RenderThread_AllocPerViewGeomBuffers(toMap)))
 		return false;
 
+	if (m_AtlasList != null && m_UnityMeshInfo.m_AtlasesSize != 0)
+	{
+		// The per-view renderers share one material, bound to the last view's atlas buffer: fill all of them.
+		for (u32 iView = 0; iView < m_UnityMeshInfoPerViews.Count(); ++iView)
+		{
+			void	*mappedAtlases = renderContext.m_RenderApiData->BeginModifyNativeBuffer(m_UnityMeshInfoPerViews[iView].m_AtlasesHandler, false, m_UnityMeshInfo.m_AtlasesSize, m_UnityMeshInfo.m_AtlasesSize);
+			if (!PK_VERIFY(mappedAtlases != null))
+				return false;
+
+			u32		*count = reinterpret_cast<u32*>(mappedAtlases);
+			CFloat4	*data = reinterpret_cast<CFloat4*>(Mem::AdvanceRawPointer(mappedAtlases, sizeof(CUint4)));
+			*count = m_AtlasList->m_RectsFp32.Count();
+			PK_ASSERT(*count < 0x100);
+			PK_ASSERT(m_AtlasList->m_RectsFp32.Stride() == sizeof(CFloat4));
+			Mem::Copy(data, m_AtlasList->m_RectsFp32.RawDataPointer(), m_AtlasList->m_RectsFp32.CoveredBytes());
+
+			renderContext.m_RenderApiData->EndModifyNativeBuffer(m_UnityMeshInfoPerViews[iView].m_AtlasesHandler, false);
+		}
+		m_AtlasList = null;
+	}
+
 	// Setup the memory view in the jobs:
 	if (!PK_VERIFY(_RenderThread_SetupBuffersRibbons(toMap)))
 		return false;
@@ -316,51 +344,58 @@ bool CUnityBatchDrawer_Ribbon::MapBuffers(SRenderContext &ctx)
 			return false;
 	}
 		
-	for (u32 i = 0; i < drawPass.m_Views.Count(); ++i)
+	const u32	viewCount = drawPass.m_Views.Count();
+	if (!PK_VERIFY(m_MappedIdxBuffer.Resize(viewCount)))
+		return false;
+	const u32	indexStride = m_UnityMeshInfo.m_LargeIndices ? sizeof(u32) : sizeof(u16);
+	const u32	iboFullSize = m_UnityMeshInfo.m_IBElemCount * indexStride;
+	m_MappedIdxFullSize = iboFullSize;
+	m_MappedIdxCopySize = m_IndexCount * indexStride;
+	for (u32 i = 0; i < viewCount; ++i)
 	{
 		m_MappedVtxBuffer[i] = renderContext.m_RenderApiData->BeginModifyNativeBuffer(m_UnityMeshInfoPerViews[i].m_VBHandler, false, vboFullSize, vboMapSize);
-		if (!PK_VERIFY(m_MappedVtxBuffer[i] != null))
-			return false;
+		m_MappedIdxBuffer[i] = m_MappedVtxBuffer[i] != null ? renderContext.m_RenderApiData->BeginModifyNativeBuffer(m_UnityMeshInfoPerViews[i].m_IBHandler, true, iboFullSize, iboFullSize) : null;
+		if (m_MappedIdxBuffer[i] == null)
+		{
+			// Buffers not resized yet: skip the frame
+			_EndModifyBuffers(renderContext, i + 1);
+			m_MeshIsValid = false;
+			return true;
+		}
 	}
 	return true;
+}
+
+void	CUnityBatchDrawer_Ribbon::_EndModifyBuffers(const SUnityRenderContext &renderContext, u32 viewCount)
+{
+	for (u32 i = 0; i < viewCount; ++i)
+	{
+		if (m_MappedVtxBuffer[i] != null)
+			renderContext.m_RenderApiData->EndModifyNativeBuffer(m_UnityMeshInfoPerViews[i].m_VBHandler, false);
+		if (m_MappedIdxBuffer[i] != null)
+			renderContext.m_RenderApiData->EndModifyNativeBuffer(m_UnityMeshInfoPerViews[i].m_IBHandler, true);
+		m_MappedVtxBuffer[i] = null;
+		m_MappedIdxBuffer[i] = null;
+	}
 }
 
 bool	CUnityBatchDrawer_Ribbon::UnmapBuffers(SRenderContext &ctx)
 {
 	const SUnityRenderContext				&renderContext = static_cast<SUnityRenderContext&>(ctx);
 	PK_SCOPEDPROFILE();
-	if (!m_MeshIsValid)
+	// Not m_MeshIsValid: the main thread's deferred resize can rewrite it after MapBuffers
+	if (m_MappedVtxBuffer.Empty() || m_MappedVtxBuffer[0] == null)
 		return true;
 
+	for (u32 i = 0; i < m_MappedIdxBuffer.Count(); ++i)
 	{
-		// Unmap the final buffers:
-		for (u32 i = 0; i < m_MappedVtxBuffer.Count(); ++i)
+		if (m_MappedIdxBuffer[i] != null && PK_VERIFY(m_Exec_SAO2AOS[i].m_ParticleBuffers.m_Indices != null))
 		{
-			if (m_MappedVtxBuffer[i] != null)
-			{
-				renderContext.m_RenderApiData->EndModifyNativeBuffer(m_UnityMeshInfoPerViews[i].m_VBHandler, false);
-			}
+			Mem::Copy(m_MappedIdxBuffer[i], m_Exec_SAO2AOS[i].m_ParticleBuffers.m_Indices, m_MappedIdxCopySize);
+			Mem::Clear(Mem::AdvanceRawPointer(m_MappedIdxBuffer[i], m_MappedIdxCopySize), m_MappedIdxFullSize - m_MappedIdxCopySize);
 		}
-
-		// Mem copy the indices:
-		const u32	iboFullSize = m_UnityMeshInfo.m_IBElemCount * (m_UnityMeshInfo.m_LargeIndices ? sizeof(u32) : sizeof(u16));
-		const u32	srcIdxSize = m_IndexCount * (m_UnityMeshInfo.m_LargeIndices ? sizeof(u32) : sizeof(u16));
-
-		for (u32 i = 0; i < m_UnityMeshInfoPerViews.Count(); ++i)
-		{
-			void		*indices = renderContext.m_RenderApiData->BeginModifyNativeBuffer(m_UnityMeshInfoPerViews[i].m_IBHandler, true, iboFullSize, iboFullSize);
-
-			if (!PK_VERIFY(indices != null && m_Exec_SAO2AOS[i].m_ParticleBuffers.m_Indices != null))
-				continue;
-
-			Mem::Copy(indices, m_Exec_SAO2AOS[i].m_ParticleBuffers.m_Indices, srcIdxSize);
-			Mem::Clear(Mem::AdvanceRawPointer(indices, srcIdxSize), iboFullSize - srcIdxSize);
-
-			renderContext.m_RenderApiData->EndModifyNativeBuffer(m_UnityMeshInfoPerViews[i].m_IBHandler, true);
-		}
-		for (u32 i = 0; i < m_MappedVtxBuffer.Count(); ++i)
-			m_MappedVtxBuffer[i] = null;
 	}
+	_EndModifyBuffers(renderContext, m_MappedIdxBuffer.Count());
 	return true;
 }
 
@@ -368,6 +403,8 @@ bool CUnityBatchDrawer_Ribbon::LaunchCustomTasks(SRenderContext &ctx)
 {
 	(void)ctx;
 	if (!m_MeshIsValid)
+		return true;
+	if (m_MappedVtxBuffer.Empty() || m_MappedVtxBuffer[0] == null)
 		return true;
 
 	for (u32 i = 0; i < m_Exec_SAO2AOS.Count(); ++i)
@@ -396,6 +433,7 @@ bool	CUnityBatchDrawer_Ribbon::_PrepareCopySOA2AOS(u32 idx)
 		m_Exec_SAO2AOS[idx].m_ParticleBuffers.FromParticleBuffers(m_ParticleBuffers, idx);
 		m_Exec_SAO2AOS[idx].m_SemanticOffsets = &m_UnityMeshInfo.m_SemanticOffsets;
 		m_Exec_SAO2AOS[idx].m_VertexStride = m_UnityMeshInfo.m_VertexStride;
+		DropShaderVariationsWithoutSource(m_Exec_SAO2AOS[idx], m_ReportedMissingSourceFlags);
 	}
 	return true;
 }
@@ -497,7 +535,7 @@ bool	CUnityBatchDrawer_Ribbon::_RenderThread_AllocBillboardingBuffers(const SGen
 			m_ParticleBuffers.m_EmissiveColors4.ResizeIFN(m_VertexCount);
 		if (_FindAdditionalInput(BasicRendererProperties::SID_Emissive_EmissiveColor(), BaseType_Float3, m_AdditionalInputs))
 			m_ParticleBuffers.m_EmissiveColors3.ResizeIFN(m_VertexCount);
-		if (_FindAdditionalInput(BasicRendererProperties::SID_AlphaRemap_Cursor(), BaseType_Float, m_AdditionalInputs))
+		if (HasAlphaRemapCursorInput(m_AdditionalInputs))
 			m_ParticleBuffers.m_AlphaCursor.ResizeIFN(m_VertexCount);
 
 		if (_FindAdditionalInput(BasicRendererProperties::SID_TransformUVs_UVRotate(), BaseType_Float, m_AdditionalInputs))
@@ -633,7 +671,7 @@ bool	CUnityBatchDrawer_Ribbon::_RenderThread_SetupBuffersRibbons(const SGenerate
 				field.m_Storage.m_Stride = sizeof(CFloat4);
 			}
 		}
-		else if (addInput.m_Name == BasicRendererProperties::SID_AlphaRemap_Cursor() && addInput.m_Type == BaseType_Float)
+		else if (IsAlphaRemapCursorInput(addInput))
 		{
 			if (!PK_VERIFY(m_ParticleBuffers.m_AdditionalFieldsBuffers.PushBack().Valid()))
 				return false;

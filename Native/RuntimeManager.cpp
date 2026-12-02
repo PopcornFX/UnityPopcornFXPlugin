@@ -10,14 +10,19 @@
 #include "FxEffect.h"
 #include "PKUnity_FileSystemController.h"
 #include "PKUnity_ImageResourceManager.h"
+#include "PKUnity_MeshResourceManager.h"
+#include "PKUnity_MeshBaking.h"
 #include "PKUnity_Plugins.h"
 #include "SingleThreadedPool.h"
 #include "NativeToManaged.h"
+#include "ManagedToNative.h"
 #include "ResourceHandleDummy.h"
 
 #if	PK_UNITY_EDITOR
 #	include "EditorOnly/FileWatcher.h"
-#	include "EditorOnly/MeshBaking.h"
+#	include "PKUnity_MeshBaking.h"
+#	include "EditorOnly/EditorManager.h"
+#	include "EditorOnly/AssetBaker.h"
 #endif
 
 #include <pk_version.h>
@@ -505,6 +510,10 @@ CRuntimeManager::CRuntimeManager()
 	, m_DeviceD3D11(null)
 	, m_ContextD3D11(null)
 #endif
+#if	(PK_BUILD_WITH_D3D12_SUPPORT != 0)
+	, m_DeviceD3D12(null)
+	, m_UnityD3D12Interface(null)
+#endif
 #if (PK_BUILD_WITH_VULKAN_SUPPORT != 0)
 	, m_UnityVulkan(null)
 #endif
@@ -773,7 +782,21 @@ bool	CRuntimeManager::PopcornFXChangeSettings(const SPopcornFxSettings &settings
 	memset(g_ThreadProfileRecordDepth, 0, sizeof(g_ThreadProfileRecordDepth));
 	settings.PrettyPrintSettings();
 	CRuntimeManager::SPopcornFXRuntimeData::m_Settings = &settings;
+	const bool	prevGPUSimulation = m_PopcornFXRuntimeData->m_GPUSimulation;
 	m_PopcornFXRuntimeData->m_GPUBillboarding = settings.m_EnableGPUBillboarding == ManagedBool_True ? true : false;
+	m_PopcornFXRuntimeData->m_GPUSimulation = settings.m_EnableGPUSimulation == ManagedBool_True ? true : false;
+
+#if	PK_UNITY_EDITOR
+	if (prevGPUSimulation != m_PopcornFXRuntimeData->m_GPUSimulation &&
+		CEditorManager::IsInstanceInitialized())
+	{
+		CEffectBaker	*effectBaker = CEditorManager::Instance().GetEffectBaker();
+		if (effectBaker != null)
+			effectBaker->UpdateCookeryConfigFile();
+	}
+#else
+	(void)prevGPUSimulation;
+#endif
 	m_PopcornFXRuntimeData->m_LightRenderer = settings.m_LightRendererEnabled == ManagedBool_True ? true : false;
 
 	m_PopcornFXRuntimeData->m_SoundRenderer = settings.m_SoundRendererEnabled == ManagedBool_True ? true : false;
@@ -943,8 +966,28 @@ bool	CRuntimeManager::UnityAPIDeviceInitialize()
 #if	(PK_BUILD_WITH_D3D12_SUPPORT != 0)
 	case	kUnityGfxRendererD3D12:
 		{
-			IUnityGraphicsD3D12v5		*d3d12Interface = m_UnityInterfaces->Get<IUnityGraphicsD3D12v5>();
-			m_DeviceD3D12 = (ID3D12Device*)d3d12Interface->GetDevice();
+			// Only the GPU-storage rendering path needs v8; everything else just needs the device,
+			// so fall back rather than fail device init. GPU sim gates on GetUnityGraphicsD3D12().
+			m_UnityD3D12Interface = m_UnityInterfaces->Get<IUnityGraphicsD3D12v8>();
+			if (m_UnityD3D12Interface != null)
+				m_DeviceD3D12 = (ID3D12Device*)m_UnityD3D12Interface->GetDevice();
+			else
+			{
+				CLog::Log(PK_WARN, "Failed to acquire IUnityGraphicsD3D12v8 interface (Unity version may be too old): GPU simulation will be unavailable.");
+
+				if (IUnityGraphicsD3D12v7 *d3d12v7 = m_UnityInterfaces->Get<IUnityGraphicsD3D12v7>())
+					m_DeviceD3D12 = (ID3D12Device*)d3d12v7->GetDevice();
+				else if (IUnityGraphicsD3D12v6 *d3d12v6 = m_UnityInterfaces->Get<IUnityGraphicsD3D12v6>())
+					m_DeviceD3D12 = (ID3D12Device*)d3d12v6->GetDevice();
+				else if (IUnityGraphicsD3D12v5 *d3d12v5 = m_UnityInterfaces->Get<IUnityGraphicsD3D12v5>())
+					m_DeviceD3D12 = (ID3D12Device*)d3d12v5->GetDevice();
+			}
+
+			if (m_DeviceD3D12 == null)
+			{
+				CLog::Log(PK_ERROR, "Failed to acquire any IUnityGraphicsD3D12 interface exposing a device.");
+				return false;
+			}
 		}
 		break;
 #endif
@@ -1087,6 +1130,13 @@ IUnityGraphicsUNKNOWN2	*CRuntimeManager::GetUNKNOWN2UnityGraphics()
 ID3D12Device	*CRuntimeManager::GetDeviceD3D12() const
 {
 	return m_DeviceD3D12;
+}
+
+//----------------------------------------------------------------------------
+
+IUnityGraphicsD3D12v8	*CRuntimeManager::GetUnityGraphicsD3D12() const
+{
+	return m_UnityD3D12Interface;
 }
 #endif
 
@@ -2128,6 +2178,7 @@ bool	CRuntimeManager::SPopcornFXRuntimeData::PopcornFXStartup(IUnityInterfaces *
 	if (m_Settings != null)
 	{
 		m_GPUBillboarding = m_Settings->m_EnableGPUBillboarding == ManagedBool_True ? true : false;
+		m_GPUSimulation = m_Settings->m_EnableGPUSimulation == ManagedBool_True ? true : false;
 		m_LightRenderer = m_Settings->m_LightRendererEnabled == ManagedBool_True ? true : false;
 		m_SoundRenderer = m_Settings->m_SoundRendererEnabled == ManagedBool_True ? true : false;
 		m_DecalRenderer = m_Settings->m_DecalRendererEnabled == ManagedBool_True ? true : false;
@@ -2135,6 +2186,7 @@ bool	CRuntimeManager::SPopcornFXRuntimeData::PopcornFXStartup(IUnityInterfaces *
 	else
 	{
 		m_GPUBillboarding = false;
+		m_GPUSimulation = false;
 		m_LightRenderer = false;
 		m_SoundRenderer = false;
 		m_DecalRenderer = false;
@@ -2210,6 +2262,10 @@ bool	CRuntimeManager::SPopcornFXRuntimeData::PopcornFXStartup(IUnityInterfaces *
 		PK_ASSERT(m_ImageHandler != null);
 		Resource::DefaultManager()->RegisterHandler<CImage>(m_ImageHandler);
 
+		m_MeshHandler = PK_NEW(CUnityResourceHandlerMesh(Resource::DefaultManager()->FindHandler<CResourceMesh>()));
+		PK_ASSERT(m_MeshHandler != null);
+		Resource::DefaultManager()->RegisterHandler<CResourceMesh>(m_MeshHandler);
+
 		CCoordinateFrame::SetGlobalFrame(Frame_LeftHand_Y_Up);
 
 		SkeletalAnimationTexture::Startup();
@@ -2236,7 +2292,16 @@ bool	CRuntimeManager::SPopcornFXRuntimeData::PopcornFXShutdown()
 {
 	PKFX::UnregisterPlugins();
 
+	::MeshResourceClearAll();
+
 	PK_SAFE_DELETE(m_ImageHandler);
+	if (m_MeshHandler != null)
+	{
+		Resource::DefaultManager()->UnregisterHandler<CResourceMesh>(m_MeshHandler);
+		if (m_MeshHandler->Fallback() != null)
+			Resource::DefaultManager()->RegisterHandler<CResourceMesh>(m_MeshHandler->Fallback());
+		PK_SAFE_DELETE(m_MeshHandler);
+	}
 
 	BasicRendererProperties::Shutdown();
 	SkeletalAnimationTexture::Shutdown();

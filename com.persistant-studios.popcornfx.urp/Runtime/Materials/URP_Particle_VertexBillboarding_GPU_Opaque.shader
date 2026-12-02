@@ -1,0 +1,63 @@
+//----------------------------------------------------------------------------
+// Copyright Persistant Studios, SARL.
+// https://popcornfx.com/popcornfx-community-license/
+//----------------------------------------------------------------------------
+
+Shader "PopcornFX/URP/Particle_VertexBillboarding_GPU_Opaque"
+{
+	Properties
+	{
+		_MainTex			("Sprite Texture",			2D)		= "white" {}
+		_AlphaMap			("Alpha Remap Texture",		2D)		= "white" {}
+		_DiffuseRampMap		("Diffuse Ramp Texture",	2D)		= "white" {}
+		_EmissiveMap		("Emissive Texture",		2D)		= "black" {}
+		_EmissiveRampMap	("Emissive Ramp Texture",	2D)		= "white" {}
+		_AtlasRects			("Atlas Rects",				2D)		= "black" {}
+		_AtlasCount			("Atlas Count",				Float)	= 1
+		_RotateUVs			("Rotate UVs",				Float)	= 0
+		_TransformUVs_RGBOnly("Transform UVs RGB Only",	Float)	= 0
+		_TransformUVs_RotationCenter("Transform UVs Rotation Center",	Vector)	= (0, 0, 0, 0)
+		_BillboardMode		("Billboard Mode",			Int)	= 0
+	}
+
+	SubShader
+	{
+		Tags
+		{
+			"Queue"				= "Geometry"
+			"IgnoreProjector"	= "True"
+			"RenderType"		= "Opaque"
+			"RenderPipeline"	= "UniversalPipeline"
+		}
+
+		Cull Off
+		Lighting Off
+		ZWrite On
+		ZTest LEqual
+		Blend Off
+
+		Pass
+		{
+			HLSLPROGRAM
+			#pragma vertex		vert
+			#pragma fragment	frag
+			#pragma target		4.5
+			#pragma multi_compile_instancing
+
+			#pragma shader_feature _ PK_HAS_DIFFUSE_MAP
+			#pragma shader_feature _ PK_HAS_DIFFUSE_RAMP
+			#pragma shader_feature _ PK_HAS_EMISSIVE_BASIC PK_HAS_EMISSIVE_WITH_RAMP PK_HAS_EMISSIVE_NONE
+			#pragma shader_feature _ PK_HAS_ATLAS_BASIC PK_HAS_ATLAS_WITH_BLEND PK_HAS_ATLAS_NONE
+			#pragma shader_feature _ PK_HAS_ROTATE_UVS
+			#pragma shader_feature _ PK_HAS_TRANSFORM_UVS
+			#pragma shader_feature _ BB_SizeFloat2
+
+			#define PK_BLEND_OPAQUE 1
+
+			#include "URP_ParticleProceduralShader_GPU.hlsl"
+			ENDHLSL
+		}
+	}
+
+	Fallback Off
+}

@@ -33,8 +33,11 @@ extern "C"
 	// Rendering interactions:
 	// Create renderers:
 	int					(POPCORN_TO_MANAGED_CONVENTION	*_OnSetupNewBillboardRenderer)(const SPopcornRendererDesc *rendererDesc, int idx) = null;
+	int					(POPCORN_TO_MANAGED_CONVENTION	*_OnSetupNewBillboardRendererGPU)(const SPopcornRendererDesc *rendererDesc, int idx) = null;
+	ManagedBool			(POPCORN_TO_MANAGED_CONVENTION	*_OnConfigureGPUStorageBuffers)(int rendererGUID, SGPUStorageBufferDesc *desc) = null;
 	int					(POPCORN_TO_MANAGED_CONVENTION	*_OnSetupNewRibbonRenderer)(const SPopcornRendererDesc *rendererDesc, int idx) = null;
 	int					(POPCORN_TO_MANAGED_CONVENTION	*_OnSetupNewMeshRenderer)(const SMeshRendererDesc *rendererDesc, int idx) = null;
+	int					(POPCORN_TO_MANAGED_CONVENTION	*_OnSetupNewMeshRendererGPU)(const SMeshRendererDesc *rendererDesc, int idx) = null;
 	int					(POPCORN_TO_MANAGED_CONVENTION	*_OnSetupNewDecalRenderer)(const SDecalRendererDesc *rendererDesc, int idx) = null;
 	int					(POPCORN_TO_MANAGED_CONVENTION	*_OnSetupNewTriangleRenderer)(const SPopcornRendererDesc *rendererDesc, int idx) = null;
 
@@ -123,6 +126,16 @@ extern "C"
 		_OnSetupNewBillboardRenderer = (int (POPCORN_TO_MANAGED_CONVENTION *)(const SPopcornRendererDesc *rendererDesc, int idx))delegatePtr;
 	}
 
+	MANAGED_TO_POPCORN_CONVENTION void			SetDelegateOnSetupNewBillboardRendererGPU(void *delegatePtr)
+	{
+		_OnSetupNewBillboardRendererGPU = (int (POPCORN_TO_MANAGED_CONVENTION *)(const SPopcornRendererDesc *rendererDesc, int idx))delegatePtr;
+	}
+
+	MANAGED_TO_POPCORN_CONVENTION void			SetDelegateOnConfigureGPUStorageBuffers(void *delegatePtr)
+	{
+		_OnConfigureGPUStorageBuffers = (ManagedBool (POPCORN_TO_MANAGED_CONVENTION *)(int rendererGUID, SGPUStorageBufferDesc *desc))delegatePtr;
+	}
+
 	MANAGED_TO_POPCORN_CONVENTION void			SetDelegateOnSetupNewRibbonRenderer(void *delegatePtr)
 	{
 		_OnSetupNewRibbonRenderer = (int (POPCORN_TO_MANAGED_CONVENTION *)(const SPopcornRendererDesc *rendererDesc, int idx))delegatePtr;
@@ -131,6 +144,11 @@ extern "C"
 	MANAGED_TO_POPCORN_CONVENTION void			SetDelegateOnSetupNewMeshRenderer(void *delegatePtr)
 	{
 		_OnSetupNewMeshRenderer = (int (POPCORN_TO_MANAGED_CONVENTION *)(const SMeshRendererDesc *rendererDesc, int idx))delegatePtr;
+	}
+
+	MANAGED_TO_POPCORN_CONVENTION void			SetDelegateOnSetupNewMeshRendererGPU(void *delegatePtr)
+	{
+		_OnSetupNewMeshRendererGPU = (int (POPCORN_TO_MANAGED_CONVENTION *)(const SMeshRendererDesc *rendererDesc, int idx))delegatePtr;
 	}
 
 	MANAGED_TO_POPCORN_CONVENTION void			SetDelegateOnSetupNewDecalRenderer(void *delegatePtr)
@@ -389,6 +407,38 @@ extern "C"
 		return -1;
 	}
 
+	int	OnSetupNewBillboardRendererGPU(const SPopcornRendererDesc *rendererDesc, int idx)
+	{
+		PK_SCOPEDPROFILE();
+		if (!PK_VERIFY(CCurrentThread::IsMainThread()))
+		{
+			CLog::Log(PK_ERROR, "OnSetupNewBillboardRendererGPU not called on main thread: callback ignored");
+			return -1;
+		}
+		if (PK_VERIFY(_OnSetupNewBillboardRendererGPU != null))
+		{
+			return _OnSetupNewBillboardRendererGPU(rendererDesc, idx);
+		}
+		return -1;
+	}
+
+	ManagedBool	OnConfigureGPUStorageBuffers(int rendererGUID, SGPUStorageBufferDesc *desc)
+	{
+		PK_SCOPEDPROFILE();
+		if (!PK_VERIFY(CCurrentThread::IsMainThread()))
+		{
+			CLog::Log(PK_ERROR, "OnConfigureGPUStorageBuffers not called on main thread: callback ignored");
+			return ManagedBool_False;
+		}
+		if (!PK_VERIFY(desc != null))
+			return ManagedBool_False;
+		if (PK_VERIFY(_OnConfigureGPUStorageBuffers != null))
+		{
+			return _OnConfigureGPUStorageBuffers(rendererGUID, desc);
+		}
+		return ManagedBool_False;
+	}
+
 	int	OnSetupNewRibbonRenderer(const SPopcornRendererDesc *rendererDesc, int idx)
 	{
 		PK_SCOPEDPROFILE();
@@ -415,6 +465,21 @@ extern "C"
 		if (PK_VERIFY(_OnSetupNewMeshRenderer != null))
 		{
 			return _OnSetupNewMeshRenderer(rendererDesc, idx);
+		}
+		return -1;
+	}
+
+	int	OnSetupNewMeshRendererGPU(const SMeshRendererDesc *rendererDesc, int idx)
+	{
+		PK_SCOPEDPROFILE();
+		if (!PK_VERIFY(CCurrentThread::IsMainThread()))
+		{
+			CLog::Log(PK_ERROR, "OnSetupNewMeshRendererGPU not called on main thread: callback ignored");
+			return -1;
+		}
+		if (PK_VERIFY(_OnSetupNewMeshRendererGPU != null))
+		{
+			return _OnSetupNewMeshRendererGPU(rendererDesc, idx);
 		}
 		return -1;
 	}
@@ -661,6 +726,8 @@ extern "C"
 		_OnGetAudioWaveformData = null;
 		_OnGetAudioSpectrumData = null;
 		_OnSetupNewBillboardRenderer = null;
+		_OnSetupNewBillboardRendererGPU = null;
+		_OnConfigureGPUStorageBuffers = null;
 		_OnSetupNewRibbonRenderer = null;
 		_OnSetupNewMeshRenderer = null;
 		_OnSetupNewDecalRenderer = null;

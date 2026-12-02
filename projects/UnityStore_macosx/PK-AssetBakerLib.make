@@ -52,7 +52,7 @@ ifeq ($(config),debug_x64)
 TARGETDIR = ../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_x64
 TARGET = $(TARGETDIR)/libPK-AssetBakerLib_d.a
 OBJDIR = ../intermediate/UnityStore/GM/x64/Debug/PK-AssetBakerLib
-DEFINES += -D_DEBUG
+DEFINES += -D_DEBUG -DPK_COMPILER_BUILD_COMPILER_D3D12=1
 ALL_CFLAGS += $(CFLAGS) $(ALL_CPPFLAGS) -m64 -Wshadow -Wundef -ffast-math -fno-omit-frame-pointer -fno-strict-aliasing -g -msse2 -fvisibility=hidden -Wall -Wextra -Winvalid-pch -Wno-pragma-pack -fno-finite-math-only -fsigned-zeros -mrecip=!sqrt -ggdb -mfpmath=sse -target x86_64-apple-macos10.15 -iwithsysroot `xcrun --show-sdk-path`
 ALL_CXXFLAGS += $(CXXFLAGS) $(ALL_CPPFLAGS) -m64 -Wshadow -Wundef -ffast-math -fno-omit-frame-pointer -fno-strict-aliasing -g -msse2 -fvisibility=hidden -Wall -Wextra -std=gnu++0x -fno-exceptions -fno-rtti -Winvalid-pch -Wno-pragma-pack -fno-finite-math-only -fsigned-zeros -mrecip=!sqrt -ggdb -mfpmath=sse -target x86_64-apple-macos10.15 -iwithsysroot `xcrun --show-sdk-path`
 ALL_LDFLAGS += $(LDFLAGS) -m64 -target x86_64-apple-macos10.15
@@ -61,7 +61,7 @@ else ifeq ($(config),debug_arm64)
 TARGETDIR = ../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_ARM64
 TARGET = $(TARGETDIR)/libPK-AssetBakerLib_d.a
 OBJDIR = ../intermediate/UnityStore/GM/ARM64/Debug/PK-AssetBakerLib
-DEFINES += -D_DEBUG
+DEFINES += -D_DEBUG -DPK_COMPILER_BUILD_COMPILER_D3D12=1
 ALL_CFLAGS += $(CFLAGS) $(ALL_CPPFLAGS) -Wshadow -Wundef -ffast-math -fno-omit-frame-pointer -fno-strict-aliasing -g -fvisibility=hidden -Wall -Wextra -Winvalid-pch -Wno-pragma-pack -fno-finite-math-only -fsigned-zeros -mrecip=!sqrt -ggdb -target arm64-apple-macos12.0 -iwithsysroot `xcrun --show-sdk-path`
 ALL_CXXFLAGS += $(CXXFLAGS) $(ALL_CPPFLAGS) -Wshadow -Wundef -ffast-math -fno-omit-frame-pointer -fno-strict-aliasing -g -fvisibility=hidden -Wall -Wextra -std=gnu++0x -fno-exceptions -fno-rtti -Winvalid-pch -Wno-pragma-pack -fno-finite-math-only -fsigned-zeros -mrecip=!sqrt -ggdb -target arm64-apple-macos12.0 -iwithsysroot `xcrun --show-sdk-path`
 ALL_LDFLAGS += $(LDFLAGS) -target arm64-apple-macos12.0
@@ -70,7 +70,7 @@ else ifeq ($(config),release_x64)
 TARGETDIR = ../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_x64
 TARGET = $(TARGETDIR)/libPK-AssetBakerLib_r.a
 OBJDIR = ../intermediate/UnityStore/GM/x64/Release/PK-AssetBakerLib
-DEFINES += -DNDEBUG
+DEFINES += -DNDEBUG -DPK_COMPILER_BUILD_COMPILER_D3D12=1
 ALL_CFLAGS += $(CFLAGS) $(ALL_CPPFLAGS) -m64 -Wshadow -Wundef -ffast-math -fno-omit-frame-pointer -O3 -fno-strict-aliasing -g -msse2 -fvisibility=hidden -Wall -Wextra -Winvalid-pch -Wno-pragma-pack -fno-finite-math-only -fsigned-zeros -mrecip=!sqrt -mfpmath=sse -target x86_64-apple-macos10.15 -iwithsysroot `xcrun --show-sdk-path`
 ALL_CXXFLAGS += $(CXXFLAGS) $(ALL_CPPFLAGS) -m64 -Wshadow -Wundef -ffast-math -fno-omit-frame-pointer -O3 -fno-strict-aliasing -g -msse2 -fvisibility=hidden -Wall -Wextra -std=gnu++0x -fno-exceptions -fno-rtti -Winvalid-pch -Wno-pragma-pack -fno-finite-math-only -fsigned-zeros -mrecip=!sqrt -mfpmath=sse -target x86_64-apple-macos10.15 -iwithsysroot `xcrun --show-sdk-path`
 ALL_LDFLAGS += $(LDFLAGS) -m64 -target x86_64-apple-macos10.15
@@ -79,7 +79,7 @@ else ifeq ($(config),release_arm64)
 TARGETDIR = ../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_ARM64
 TARGET = $(TARGETDIR)/libPK-AssetBakerLib_r.a
 OBJDIR = ../intermediate/UnityStore/GM/ARM64/Release/PK-AssetBakerLib
-DEFINES += -DNDEBUG
+DEFINES += -DNDEBUG -DPK_COMPILER_BUILD_COMPILER_D3D12=1
 ALL_CFLAGS += $(CFLAGS) $(ALL_CPPFLAGS) -Wshadow -Wundef -ffast-math -fno-omit-frame-pointer -O3 -fno-strict-aliasing -g -fvisibility=hidden -Wall -Wextra -Winvalid-pch -Wno-pragma-pack -fno-finite-math-only -fsigned-zeros -mrecip=!sqrt -target arm64-apple-macos12.0 -iwithsysroot `xcrun --show-sdk-path`
 ALL_CXXFLAGS += $(CXXFLAGS) $(ALL_CPPFLAGS) -Wshadow -Wundef -ffast-math -fno-omit-frame-pointer -O3 -fno-strict-aliasing -g -fvisibility=hidden -Wall -Wextra -std=gnu++0x -fno-exceptions -fno-rtti -Winvalid-pch -Wno-pragma-pack -fno-finite-math-only -fsigned-zeros -mrecip=!sqrt -target arm64-apple-macos12.0 -iwithsysroot `xcrun --show-sdk-path`
 ALL_LDFLAGS += $(LDFLAGS) -target arm64-apple-macos12.0
@@ -101,6 +101,8 @@ OBJECTS :=
 
 GENERATED += $(OBJDIR)/AssetBaker_Cookery.o
 GENERATED += $(OBJDIR)/AssetBaker_EffectDisassembler.o
+GENERATED += $(OBJDIR)/AssetBaker_GenerationResources.o
+GENERATED += $(OBJDIR)/AssetBaker_GeneratorHelpers.o
 GENERATED += $(OBJDIR)/AssetBaker_Oven.o
 GENERATED += $(OBJDIR)/AssetBaker_Oven_Font.o
 GENERATED += $(OBJDIR)/AssetBaker_Oven_HBO.o
@@ -123,6 +125,8 @@ GENERATED += $(OBJDIR)/AssetBaker_PKTX_Constant.o
 GENERATED += $(OBJDIR)/AssetBaker_PKTX_Font.o
 GENERATED += $(OBJDIR)/AssetBaker_PKTX_Graph.o
 GENERATED += $(OBJDIR)/AssetBaker_PKTX_Python.o
+GENERATED += $(OBJDIR)/AssetBaker_PKTX_RenderCapture.o
+GENERATED += $(OBJDIR)/AssetBaker_PKTX_RenderCapture_Remote.o
 GENERATED += $(OBJDIR)/AssetBaker_PKTX_SimInterfaces.o
 GENERATED += $(OBJDIR)/AssetBaker_PKTX_Substance.o
 GENERATED += $(OBJDIR)/AssetBaker_PKVX.o
@@ -136,6 +140,8 @@ GENERATED += $(OBJDIR)/TextureTrimmer.o
 GENERATED += $(OBJDIR)/precompiled.o
 OBJECTS += $(OBJDIR)/AssetBaker_Cookery.o
 OBJECTS += $(OBJDIR)/AssetBaker_EffectDisassembler.o
+OBJECTS += $(OBJDIR)/AssetBaker_GenerationResources.o
+OBJECTS += $(OBJDIR)/AssetBaker_GeneratorHelpers.o
 OBJECTS += $(OBJDIR)/AssetBaker_Oven.o
 OBJECTS += $(OBJDIR)/AssetBaker_Oven_Font.o
 OBJECTS += $(OBJDIR)/AssetBaker_Oven_HBO.o
@@ -158,6 +164,8 @@ OBJECTS += $(OBJDIR)/AssetBaker_PKTX_Constant.o
 OBJECTS += $(OBJDIR)/AssetBaker_PKTX_Font.o
 OBJECTS += $(OBJDIR)/AssetBaker_PKTX_Graph.o
 OBJECTS += $(OBJDIR)/AssetBaker_PKTX_Python.o
+OBJECTS += $(OBJDIR)/AssetBaker_PKTX_RenderCapture.o
+OBJECTS += $(OBJDIR)/AssetBaker_PKTX_RenderCapture_Remote.o
 OBJECTS += $(OBJDIR)/AssetBaker_PKTX_SimInterfaces.o
 OBJECTS += $(OBJDIR)/AssetBaker_PKTX_Substance.o
 OBJECTS += $(OBJDIR)/AssetBaker_PKVX.o
@@ -238,6 +246,12 @@ $(OBJDIR)/AssetBaker_Cookery.o: ../../ExternalLibs/PK-AssetBakerLib/AssetBaker_C
 $(OBJDIR)/AssetBaker_EffectDisassembler.o: ../../ExternalLibs/PK-AssetBakerLib/AssetBaker_EffectDisassembler.cpp
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
+$(OBJDIR)/AssetBaker_GenerationResources.o: ../../ExternalLibs/PK-AssetBakerLib/AssetBaker_GenerationResources.cpp
+	@echo "$(notdir $<)"
+	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
+$(OBJDIR)/AssetBaker_GeneratorHelpers.o: ../../ExternalLibs/PK-AssetBakerLib/AssetBaker_GeneratorHelpers.cpp
+	@echo "$(notdir $<)"
+	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
 $(OBJDIR)/AssetBaker_Oven.o: ../../ExternalLibs/PK-AssetBakerLib/AssetBaker_Oven.cpp
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
@@ -302,6 +316,12 @@ $(OBJDIR)/AssetBaker_PKTX_Graph.o: ../../ExternalLibs/PK-AssetBakerLib/AssetBake
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
 $(OBJDIR)/AssetBaker_PKTX_Python.o: ../../ExternalLibs/PK-AssetBakerLib/AssetBaker_PKTX_Python.cpp
+	@echo "$(notdir $<)"
+	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
+$(OBJDIR)/AssetBaker_PKTX_RenderCapture.o: ../../ExternalLibs/PK-AssetBakerLib/AssetBaker_PKTX_RenderCapture.cpp
+	@echo "$(notdir $<)"
+	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
+$(OBJDIR)/AssetBaker_PKTX_RenderCapture_Remote.o: ../../ExternalLibs/PK-AssetBakerLib/AssetBaker_PKTX_RenderCapture_Remote.cpp
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
 $(OBJDIR)/AssetBaker_PKTX_SimInterfaces.o: ../../ExternalLibs/PK-AssetBakerLib/AssetBaker_PKTX_SimInterfaces.cpp

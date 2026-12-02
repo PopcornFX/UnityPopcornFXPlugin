@@ -518,7 +518,9 @@ namespace PopcornFX
 
 				foreach (SBatchDesc batch in asset.m_RendererDescs)
 				{
-					PKFxEffectAsset.MaterialUIDToIndex index = asset.m_MaterialIndexes.Find(item => item.m_UID == batch.m_UID);
+					PKFxEffectAsset.MaterialUIDToIndex index = asset.m_MaterialIndexes.Find(item => item.m_UID == batch.m_UID && item.m_GPUStorage == batch.m_GPUStorage);
+					if (index == null || index.m_Idx < 0 || index.m_Idx >= asset.m_Materials.Count)
+						continue;
 					asset.m_Materials[index.m_Idx] = factory.EditorResolveMaterial(batch, asset, reimport, true);
 				}
 			}
@@ -544,14 +546,21 @@ namespace PopcornFX
 		[MenuItem("Assets/PopcornFX/Delete unused PKFxFX Materials")]
 		static void _DeleteUnusedPKFxFXMaterials(MenuCommand menuCommand)
 		{
-			string pkfxMaterialsFolder = "Assets/" + PKFxSettings.UnityPackFxPath + "/UnityMaterials/";
+			string pkfxMaterialsFolder = PKFxSettings.UnityPackFxRoot + "/UnityMaterials";
+
+			if (!AssetDatabase.IsValidFolder(pkfxMaterialsFolder))
+			{
+				Debug.Log("[PopcornFX] No generated material folder at \"" + pkfxMaterialsFolder + "\", nothing to delete.");
+				return;
+			}
+
 			string[] pkfxMaterialAssets = AssetDatabase.FindAssets("t:material", new string[] { pkfxMaterialsFolder });
 			Dictionary<string, bool> isUsedPkfxMaterials = new Dictionary<string, bool>();
 
 			foreach (string matGUID in pkfxMaterialAssets)
 			{
 				string matName = AssetDatabase.GUIDToAssetPath(matGUID);
-				matName = matName.Remove(0, pkfxMaterialsFolder.Length - 1); // Remove pkfxMaterialsFolder
+				matName = matName.Remove(0, pkfxMaterialsFolder.Length + 1); // Remove pkfxMaterialsFolder
 				matName = matName.Remove(matName.Length - 4); // Remove ".mat"
 				isUsedPkfxMaterials.Add(matName, false);
 			}
@@ -576,7 +585,7 @@ namespace PopcornFX
 			{
 				if (!isUsedMat.Value)
 				{
-					string materialPath = pkfxMaterialsFolder + isUsedMat.Key + ".mat";
+					string materialPath = pkfxMaterialsFolder + "/" + isUsedMat.Key + ".mat";
 					AssetDatabase.DeleteAsset(materialPath);
 					deleteCount++;
 				}

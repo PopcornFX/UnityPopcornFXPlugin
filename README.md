@@ -1,8 +1,8 @@
 # Unity PopcornFX Plugin
 
 Integrates the **PopcornFX Runtime SDK** into **Unity** as a Plugin.
-* **Version:** `v2.25.4`
-* **Unity:** `2019.4` to `2022.x`
+* **Version:** `v2.26.0`
+* **Unity:** `2022.3` LTS and up
 * **Platforms:** `Windows`, `Linux`, `MacOS`, `iOS`, `Android`, `PS4`, `XboxOne`, `Switch`. 
 [Contact-us](https://www.popcornfx.com/contact-popcornfx/) to request access to the plugin for consoles.
 

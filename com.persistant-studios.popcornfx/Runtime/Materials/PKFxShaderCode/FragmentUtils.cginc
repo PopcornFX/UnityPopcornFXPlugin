@@ -128,6 +128,10 @@ float4	SampleSpriteGradTexture(float2 uv, float2 dUVdx, float2 dUVdy)
 		TEXTURE2D_X(_CameraDepthTexture);
 		SamplerState _pointClampSampler;
 		#define	LINEARIZE_DEPTH(x)		LinearEyeDepth(x, _ZBufferParams)
+		#if	PK_URP_DISTORTION_AFTER_TRANSPARENTS
+			TEXTURE2D_X(_PKFxDistortionSceneColor);
+			SAMPLER(sampler_PKFxDistortionSceneColor);
+		#endif
 	#else
 		UNITY_DECLARE_SCREENSPACE_TEXTURE(_CameraDepthTexture);
 		#define	LINEARIZE_DEPTH(x)		LinearEyeDepth(x)
@@ -170,6 +174,7 @@ float4	SampleSpriteGradTexture(float2 uv, float2 dUVdx, float2 dUVdy)
 #if defined(PK_HAS_TRANSFORM_UVS)
 
 	int		_TransformUVs_RGBOnly;
+	float2	_TransformUVs_RotationCenter;
 
 	float2 transformUV(float2 UV, float2 scale, float2x2 rotation, float2 offset)
 	{

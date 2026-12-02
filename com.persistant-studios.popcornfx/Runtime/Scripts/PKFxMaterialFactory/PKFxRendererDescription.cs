@@ -16,6 +16,12 @@ namespace PopcornFX
 		GPU
 	}
 
+	public enum EParticleStorage : int
+	{
+		CPU,
+		GPU
+	}
+
 	public enum EBillboardMode : int
 	{
 		ScreenAligned,
@@ -576,6 +582,7 @@ namespace PopcornFX
 		public float				m_AlphaClipThreshold;
 		public string				m_GeneratedName;
 		public bool					m_TransformUVs_RGBOnly;
+		public Vector2				m_TransformUVs_RotationCenter;
 		public bool					m_UseVertexColor = false;
 		// For Decals:
 		public Vector4				m_DiffuseColor;
@@ -595,6 +602,8 @@ namespace PopcornFX
 		public SBatchSkeletalAnimFeatureDesc m_SkeletalAnimFeature = null;
 
 		public Texture2D m_AtlasSubRects = null;
+
+		public bool					m_GPUStorage = false;
 
 		//Internal
 		[SerializeField]
@@ -643,7 +652,9 @@ namespace PopcornFX
 			m_InvSoftnessDistance = desc.m_InvSoftnessDistance;
 			m_AlphaClipThreshold = desc.m_AlphaClipThreshold;
 			m_TransformUVs_RGBOnly = desc.m_TransformUVs_RGBOnly != 0 ? true : false;
+			m_TransformUVs_RotationCenter = desc.m_TransformUVs_RotationCenter;
 			m_UseVertexColor = false; // Only for mesh renderers
+			m_GPUStorage = desc.m_GPUStorage != 0;
 
 			m_VatFeature = null;
 			m_SkeletalAnimFeature = null;
@@ -721,6 +732,7 @@ namespace PopcornFX
 			m_InvSoftnessDistance = desc.m_InvSofnessDistance;
 			m_AlphaClipThreshold = desc.m_AlphaClipThreshold;
 			m_TransformUVs_RGBOnly = desc.m_TransformUVs_RGBOnly != 0 ? true : false;
+			m_TransformUVs_RotationCenter = desc.m_TransformUVs_RotationCenter;
 			m_UseVertexColor = desc.m_UseVertexColor != 0 ? true : false;
 			m_IsLegacy = desc.m_IsLegacy != 0 ? true : false;
 
@@ -729,6 +741,7 @@ namespace PopcornFX
 			m_HasMeshAtlas = desc.m_HasMeshAtlas == 1 ? true : false;
 
 			m_UID = desc.m_UID;
+			m_GPUStorage = desc.m_GPUStorage != 0;
 
 			unsafe
 			{
@@ -954,6 +967,8 @@ namespace PopcornFX
 			finalName += m_RotateUVs ? "RotateUvs" : "UVs";
 			finalName += " ";
 			finalName += m_TransformUVs_RGBOnly ? "RGBOnly" : "";
+			if (m_TransformUVs_RotationCenter != Vector2.zero)
+				finalName += String.Format("Pivot{0:0.###}x{1:0.###}", m_TransformUVs_RotationCenter.x, m_TransformUVs_RotationCenter.y);
 			finalName += " ";
 			finalName += m_DiffuseMap == null ? "(none)" : m_DiffuseMap;
 			finalName += " ";
@@ -985,6 +1000,10 @@ namespace PopcornFX
 				if (m_UseVertexColor)
 					finalName += " VertexColor";
 			}
+			if (m_Type == ERendererType.Billboard && (m_GPUStorage || !PKFxSettings.UseGPUBillboarding))
+				finalName += " " + m_BillboardMode.ToString();
+			if (m_GPUStorage)
+				finalName += " GPUStorage";
 			finalName += " " + m_DrawOrder;
 			return finalName;
 		}
@@ -1015,7 +1034,7 @@ namespace PopcornFX
 
 			if ((materialFlags & (int)EShaderVariationFlags.Has_RibbonComplex) != 0)
 				finalName += "RC";
-			if ((materialFlags & (int)EShaderVariationFlags.Has_Atlas) != 0)
+			if ((materialFlags & (int)EShaderVariationFlags.Has_TransformUVs) != 0)
 				finalName += "TUV";
 			if ((materialFlags & (int)EShaderVariationFlags.Has_Atlas) != 0)
 				finalName += "At";
@@ -1086,6 +1105,10 @@ namespace PopcornFX
 				if (m_UseVertexColor)
 					finalName += " VC";
 			}
+			if (m_Type == ERendererType.Billboard && (m_GPUStorage || !PKFxSettings.UseGPUBillboarding))
+				finalName += "BM" + (int)m_BillboardMode + "_";
+			if (m_GPUStorage)
+				finalName += "GPUS_";
 			return finalName;
 		}
 	}
@@ -1098,10 +1121,14 @@ namespace PopcornFX
 		public int m_IndexCount;
 
 		public PKFxProceduralRenderer m_Procedural;
+		public PKFxProceduralRendererGPU m_ProceduralGPU;
+		public PKFxProceduralMeshRendererGPU m_ProceduralMeshGPU;
 		public Material m_Material;
 		public GameObject m_RenderingObject;
 		public SBatchDesc m_BatchDesc;
 		public PKFxMeshInstancesRenderer m_InstancesRenderer;
+		public Bounds m_WorldBounds;
+		public bool m_WorldBoundsValid;
 #if UNITY_EDITOR
 		public Color m_BoundsDebugColor;
 #endif
@@ -1185,6 +1212,33 @@ namespace PopcornFX
 		{
 			if (PKFxManager.RenderingPlugin != null)
 				PKFxManager.RenderingPlugin.ResetComputeBuffers();
+		}
+	}
+
+	// Material previews and thumbnails render without a SMeshDesc to bind "_Atlas": bind a 1-frame identity atlas globally.
+	[InitializeOnLoad]
+	public static class PKFxEditorAtlasFallback
+	{
+		private static ComputeBuffer s_Buffer = null;
+
+		static PKFxEditorAtlasFallback()
+		{
+			if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null || !SystemInfo.supportsComputeShaders)
+				return;
+			s_Buffer = new ComputeBuffer(8, 4, ComputeBufferType.Raw);
+			s_Buffer.SetData(new uint[] { 1, 0, 0, 0, 0x3F800000, 0x3F800000, 0, 0 });
+			Shader.SetGlobalBuffer("_Atlas", s_Buffer);
+			AssemblyReloadEvents.beforeAssemblyReload += Release;
+			EditorApplication.quitting += Release;
+		}
+
+		private static void Release()
+		{
+			if (s_Buffer != null)
+			{
+				s_Buffer.Release();
+				s_Buffer = null;
+			}
 		}
 	}
 

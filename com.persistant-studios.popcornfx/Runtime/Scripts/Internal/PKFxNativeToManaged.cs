@@ -176,6 +176,7 @@ namespace PopcornFX
 		public float m_InvSoftnessDistance;
 		public float m_AlphaClipThreshold;
 		public int m_TransformUVs_RGBOnly;
+		public Vector2 m_TransformUVs_RotationCenter;
 
 		public EBillboardMode m_BillboardMode;
 		public int m_DrawOrder;
@@ -187,6 +188,7 @@ namespace PopcornFX
 
 		public int	m_CameraId;
 		public uint	m_UID;
+		public int	m_GPUStorage;
 	};
 
 	// Meshes:
@@ -221,7 +223,9 @@ namespace PopcornFX
 		public uint		m_UID;
 		public int		m_DrawOrder;
 		public int		m_TransformUVs_RGBOnly;
+		public Vector2	m_TransformUVs_RotationCenter;
 		public int		m_UseVertexColor;
+		public int		m_GPUStorage;
 	};
 
 	// Decals:
@@ -324,6 +328,24 @@ namespace PopcornFX
 	{
 		public string m_Path;
 		public string m_ErrorMessage;
+	}
+
+	[StructLayout(LayoutKind.Sequential)]
+	public struct SGPUStorageBufferDesc
+	{
+
+		// In:
+		public int m_SlotCount;				// slot table entries
+		public int m_TotalSOAByteSize;		// shared SOA buffer
+		public int m_BillboardInfoCount;	// in 8-byte elements
+		public int m_AtlasInfoCount;		// in 16-byte elements
+
+		// Out:
+		public IntPtr m_SOAResource;
+		public IntPtr m_SlotTableResource;
+		public IntPtr m_IndirectArgsResource;
+		public IntPtr m_BillboardInfoResource;
+		public IntPtr m_AtlasInfoResource;
 	}
 
 	public enum EUseInfoFlag : int
@@ -437,9 +459,15 @@ namespace PopcornFX
 		[DllImport(kPopcornPluginName, CallingConvention = kCallingConvention)]
 		public static extern void SetDelegateOnSetupNewBillboardRenderer(IntPtr delegatePtr);
 		[DllImport(kPopcornPluginName, CallingConvention = kCallingConvention)]
+		public static extern void SetDelegateOnSetupNewBillboardRendererGPU(IntPtr delegatePtr);
+		[DllImport(kPopcornPluginName, CallingConvention = kCallingConvention)]
+		public static extern void SetDelegateOnConfigureGPUStorageBuffers(IntPtr delegatePtr);
+		[DllImport(kPopcornPluginName, CallingConvention = kCallingConvention)]
 		public static extern void SetDelegateOnSetupNewRibbonRenderer(IntPtr delegatePtr);
 		[DllImport(kPopcornPluginName, CallingConvention = kCallingConvention)]
 		public static extern void SetDelegateOnSetupNewMeshRenderer(IntPtr delegatePtr);
+		[DllImport(kPopcornPluginName, CallingConvention = kCallingConvention)]
+		public static extern void SetDelegateOnSetupNewMeshRendererGPU(IntPtr delegatePtr);
 		[DllImport(kPopcornPluginName, CallingConvention = kCallingConvention)]
 		public static extern void SetDelegateOnSetupNewDecalRenderer(IntPtr delegatePtr);
 		[DllImport(kPopcornPluginName, CallingConvention = kCallingConvention)]
@@ -806,13 +834,13 @@ namespace PopcornFX
 
 		//----------------------------------------------------------------------------
 
-		public delegate void EffectRendererLinkCallback(int GlobalIdx, string qualityLevel, uint UID);
+		public delegate void EffectRendererLinkCallback(int GlobalIdx, string qualityLevel, uint UID, int gpuStorage);
 
 		[MonoPInvokeCallback(typeof(EffectRendererLinkCallback))]
-		private static void OnEffectRendererLink(int globalIdx, string qualityLevel, uint UID)
+		private static void OnEffectRendererLink(int globalIdx, string qualityLevel, uint UID, int gpuStorage)
 		{
 #if UNITY_EDITOR
-			m_CurrentlyImportedAsset.LinkRenderer(globalIdx, qualityLevel, UID);
+			m_CurrentlyImportedAsset.LinkRenderer(globalIdx, qualityLevel, UID, gpuStorage != 0);
 #endif
 		}
 		
@@ -936,8 +964,101 @@ namespace PopcornFX
 			// Create the material description:
 			Material mat = PKFxSettings.MaterialFactory.ResolveParticleMaterial(batchDesc);
 
+			if (mat == null)
+			{
+				Debug.LogError("Could not find the material for renderer " + batchDesc.GenerateNameFromDescription());
+				return -1;
+			}
+
+			if (batchDesc.m_GPUStorage)
+				mat.enableInstancing = true;
+			else
+				mat.enableInstancing = false;
+
 			GameObject renderingObject = GetNewRenderingObject(batchDesc.m_GeneratedName);
 			return SetupRenderingObject(renderingObject, batchDesc, mat);
+		}
+
+		//----------------------------------------------------------------------------
+		// Billboard GPU
+		[MonoPInvokeCallback(typeof(RendererSetupCallback))]
+		public static int OnNewBillboardRendererGPUSetup(IntPtr rendererDescPtr, int idx)
+		{
+			SBatchDesc batchDesc = null;
+
+			unsafe
+			{
+				SPopcornRendererDesc* desc = (SPopcornRendererDesc*)rendererDescPtr.ToPointer();
+				batchDesc = new SBatchDesc(ERendererType.Billboard, *desc);
+			}
+
+			Material mat = PKFxSettings.MaterialFactory.ResolveParticleMaterial(batchDesc);
+
+			if (mat == null)
+			{
+				Debug.LogError("Could not find the material for renderer " + batchDesc.GenerateNameFromDescription());
+				return -1;
+			}
+
+			GameObject renderingObject = GetNewRenderingObject(batchDesc.m_GeneratedName + "_GPU");
+			return SetupGPUStorageRenderingObject(renderingObject, batchDesc, mat);
+		}
+
+		private delegate bool GPUStorageBuffersConfigureCallback(int rendererGUID, IntPtr descPtr);
+
+		//----------------------------------------------------------------------------
+		// Called once per batch after OnNewBillboardRendererGPUSetup.
+		// Native passes the SOA layout + size estimate
+		// managed allocates Unity-owned ComputeBuffers and writes their
+		// native ID3D12Resource* back through the descriptor.
+		[MonoPInvokeCallback(typeof(GPUStorageBuffersConfigureCallback))]
+		public static bool OnConfigureGPUStorageBuffers(int rendererGUID, IntPtr descPtr)
+		{
+			if (descPtr == IntPtr.Zero)
+				return false;
+			if (rendererGUID < 0 || rendererGUID >= m_Renderers.Count)
+			{
+				Debug.LogError("PopcornFX: OnConfigureGPUStorageBuffers: invalid rendererGUID " + rendererGUID);
+				return false;
+			}
+			PKFxProceduralRendererGPU		proceduralGPU = m_Renderers[rendererGUID].m_ProceduralGPU;
+			PKFxProceduralMeshRendererGPU	proceduralMeshGPU = m_Renderers[rendererGUID].m_ProceduralMeshGPU;
+			if (proceduralGPU == null && proceduralMeshGPU == null)
+			{
+				Debug.LogError("PopcornFX: OnConfigureGPUStorageBuffers: renderer " + rendererGUID + " has no GPU-storage renderer component");
+				return false;
+			}
+
+			unsafe
+			{
+				SGPUStorageBufferDesc* desc = (SGPUStorageBufferDesc*)descPtr.ToPointer();
+
+				if (proceduralGPU != null)
+				{
+					proceduralGPU.ConfigureLayout(
+						desc->m_SlotCount,
+						desc->m_TotalSOAByteSize,
+						desc->m_BillboardInfoCount,
+						desc->m_AtlasInfoCount,
+						out desc->m_SOAResource,
+						out desc->m_SlotTableResource,
+						out desc->m_IndirectArgsResource,
+						out desc->m_BillboardInfoResource,
+						out desc->m_AtlasInfoResource);
+				}
+				else
+				{
+					desc->m_BillboardInfoResource = IntPtr.Zero;
+					desc->m_AtlasInfoResource = IntPtr.Zero;
+					proceduralMeshGPU.ConfigureLayout(
+						desc->m_SlotCount,
+						desc->m_TotalSOAByteSize,
+						out desc->m_SOAResource,
+						out desc->m_SlotTableResource,
+						out desc->m_IndirectArgsResource);
+				}
+			}
+			return true;
 		}
 
 		//----------------------------------------------------------------------------
@@ -956,6 +1077,12 @@ namespace PopcornFX
 
 			// Create the material description:
 			Material mat = PKFxSettings.MaterialFactory.ResolveParticleMaterial(batchDesc);
+
+			if (mat == null)
+			{
+				Debug.LogError("Could not find the material for renderer " + batchDesc.GenerateNameFromDescription());
+				return -1;
+			}
 
 			GameObject renderingObject = GetNewRenderingObject(batchDesc.m_GeneratedName);
 			return SetupRenderingObject(renderingObject, batchDesc, mat);
@@ -985,12 +1112,41 @@ namespace PopcornFX
 				return -1;
 			}
 
+
 			if (PKFxSettings.UseMeshInstancing)
 				mat.enableInstancing = true;
 			else
 				mat.enableInstancing = false;
 			GameObject renderingObject = GetNewRenderingObject(batchDesc.m_GeneratedName);
 			return SetupMeshRenderingObject(renderingObject, batchDesc, mat);
+		}
+
+		//----------------------------------------------------------------------------
+		// Mesh GPU
+
+		[MonoPInvokeCallback(typeof(RendererSetupCallback))]
+		public static int OnNewMeshRendererGPUSetup(IntPtr rendererDescPtr, int idx)
+		{
+			SBatchDesc batchDesc = null;
+
+			unsafe
+			{
+				SMeshRendererDesc* desc = (SMeshRendererDesc*)rendererDescPtr.ToPointer();
+
+				batchDesc = new SBatchDesc(*desc);
+			}
+
+			Material mat = PKFxSettings.MaterialFactory.ResolveParticleMaterial(batchDesc);
+
+
+			if (mat == null)
+			{
+				Debug.LogError("Could not find the material for renderer " + batchDesc.GenerateNameFromDescription());
+				return -1;
+			}
+
+			GameObject renderingObject = GetNewRenderingObject(batchDesc.m_GeneratedName + "_GPU");
+			return SetupGPUStorageMeshRenderingObject(renderingObject, batchDesc, mat);
 		}
 
 		//----------------------------------------------------------------------------
@@ -1037,6 +1193,12 @@ namespace PopcornFX
 
 			// Create the material description:
 			Material mat = PKFxSettings.MaterialFactory.ResolveParticleMaterial(batchDesc);
+
+			if (mat == null)
+			{
+				Debug.LogError("Could not find the material for renderer " + batchDesc.GenerateNameFromDescription());
+				return -1;
+			}
 
 			GameObject renderingObject = GetNewRenderingObject(batchDesc.m_GeneratedName);
 			return SetupRenderingObject(renderingObject, batchDesc, mat);
@@ -1695,10 +1857,20 @@ namespace PopcornFX
 			b.min = new Vector3(bounds.m_MinX, bounds.m_MinY, bounds.m_MinZ);
 			b.max = new Vector3(bounds.m_MaxX, bounds.m_MaxY, bounds.m_MaxZ);
 
+			m_Renderers[rendererGUID].m_WorldBounds = b;
+			m_Renderers[rendererGUID].m_WorldBoundsValid = true;
+
+			// Mesh instances share the imported mesh asset: its bounds must stay local for instanced culling
+			if (m_Renderers[rendererGUID].m_InstancesRenderer != null)
+				return;
 			if (m_Renderers[rendererGUID].m_Slice != null)
 				m_Renderers[rendererGUID].m_Slice.sharedMesh.bounds = b;
 			else if (m_Renderers[rendererGUID].m_Procedural != null)
 				m_Renderers[rendererGUID].m_Procedural.m_Bounds = b;
+			else if (m_Renderers[rendererGUID].m_ProceduralGPU != null)
+				m_Renderers[rendererGUID].m_ProceduralGPU.Bounds = b;
+			else if (m_Renderers[rendererGUID].m_ProceduralMeshGPU != null)
+				m_Renderers[rendererGUID].m_ProceduralMeshGPU.Bounds = b;
 		}
 
 
@@ -1710,9 +1882,13 @@ namespace PopcornFX
 			if (rendererGUID < 0)
 				return -1;
 			SMeshDesc desc = m_Renderers[rendererGUID];
-			if (desc == null ||
-				desc.m_InstancesRenderer == null ||
-				desc.m_InstancesRenderer.m_PerLODsSubmeshCount == null)
+			if (desc == null)
+				return -1;
+			// GPU storage has no PKFxMeshInstancesRenderer: SetupGPUStorageMeshRenderingObject
+			// destroys the temporary one, leaving PKFxProceduralMeshRendererGPU.Meshes as the layout.
+			if (desc.m_InstancesRenderer == null)
+				return (desc.m_ProceduralMeshGPU != null && desc.m_ProceduralMeshGPU.Meshes != null && lod == 0) ? desc.m_ProceduralMeshGPU.Meshes.Length : -1;
+			if (desc.m_InstancesRenderer.m_PerLODsSubmeshCount == null)
 				return -1;
 			return desc.m_InstancesRenderer.m_PerLODsSubmeshCount[lod];
 		}
@@ -1725,9 +1901,12 @@ namespace PopcornFX
 			if (rendererGUID < 0)
 				return -1;
 			SMeshDesc desc = m_Renderers[rendererGUID];
-			if (desc == null ||
-				desc.m_InstancesRenderer == null ||
-				desc.m_InstancesRenderer.m_PerLODsSubmeshCount == null)
+			if (desc == null)
+				return -1;
+			// CUnityBatchDrawer_Mesh_GPUStorage::Setup refuses a renderer with LODs, so there is one.
+			if (desc.m_InstancesRenderer == null)
+				return (desc.m_ProceduralMeshGPU != null && desc.m_ProceduralMeshGPU.Meshes != null) ? 1 : -1;
+			if (desc.m_InstancesRenderer.m_PerLODsSubmeshCount == null)
 				return -1;
 			return desc.m_InstancesRenderer.m_PerLODsSubmeshCount.Length;
 		}
@@ -1740,24 +1919,31 @@ namespace PopcornFX
 			if (rendererGUID < 0)
 				return;
 			SMeshDesc desc = m_Renderers[rendererGUID];
-			if (desc == null ||
-				desc.m_InstancesRenderer == null ||
-				desc.m_InstancesRenderer.m_PerLODsSubmeshCount == null)
+			if (desc == null)
 				return;
-			Bounds bounds = desc.m_InstancesRenderer.Meshes[submesh].m_Mesh.bounds;
-			Matrix4x4 trans = desc.m_InstancesRenderer.Meshes[submesh].m_ImportTransform;
+			PKFxMeshInstancesRenderer.MeshToDraw[] meshes = null;
+			if (desc.m_InstancesRenderer != null && desc.m_InstancesRenderer.m_PerLODsSubmeshCount != null)
+				meshes = desc.m_InstancesRenderer.Meshes;
+			else if (desc.m_ProceduralMeshGPU != null)
+				meshes = desc.m_ProceduralMeshGPU.Meshes;
+			if (meshes == null || submesh < 0 || submesh >= meshes.Length || meshes[submesh].m_Mesh == null)
+				return;
+			Bounds bounds = meshes[submesh].m_Mesh.bounds;
+			Matrix4x4 trans = meshes[submesh].m_ImportTransform;
 
-			Vector3 scale = new Vector3(
-				trans.GetColumn(0)[0],
-				trans.GetColumn(1)[1],
-				trans.GetColumn(2)[2]
+			Vector3 e = bounds.extents;
+			Vector3 center = trans.MultiplyPoint3x4(bounds.center);
+			Vector3 extents = new Vector3(
+				Mathf.Abs(trans.m00) * e.x + Mathf.Abs(trans.m01) * e.y + Mathf.Abs(trans.m02) * e.z,
+				Mathf.Abs(trans.m10) * e.x + Mathf.Abs(trans.m11) * e.y + Mathf.Abs(trans.m12) * e.z,
+				Mathf.Abs(trans.m20) * e.x + Mathf.Abs(trans.m21) * e.y + Mathf.Abs(trans.m22) * e.z
 			);
-			Vector3 extents = bounds.extents;
-			extents.Scale(scale);
+
 			unsafe
 			{
 				Vector3* bbptr = (Vector3*)bbox.ToPointer();
-				*bbptr = extents;
+				bbptr[0] = center - extents;
+				bbptr[1] = center + extents;
 			}
 		}
 

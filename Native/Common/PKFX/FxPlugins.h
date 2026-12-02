@@ -46,6 +46,7 @@ namespace	PKFX
 		EPlugin_CompilerBackendD3D		= 1 << 22,
 		EPlugin_CompilerBackendPSSLC	= 1 << 23,
 		EPlugin_CompilerBackendVulkan	= 1 << 24,
+		EPlugin_CompilerBackendMetal	= 1 << 25,
 
 		// All "base" plugins
 		EPlugin_Default =	EPlugin_CompilerBackendVM |

@@ -34,8 +34,14 @@ namespace PopcornFX
 		Format_DXT5,
 		Format_DXT5_sRGB,
 
+		Format_BC4_UNorm,
+		Format_BC4_SNorm,
 		Format_BC5_UNorm,
 		Format_BC5_SNorm,
+		Format_BC6H_UF16,
+		Format_BC6H_SF16,
+		Format_BC7,
+		Format_BC7_sRGB,
 
 		// Mobile-friendly compressed formats:
 		Format_RGB8_ETC1,
@@ -98,6 +104,18 @@ namespace PopcornFX
 				data[id + 2] = tmp;
 			}
 		}
+
+		// RGBA4444 packs R in the high nibble, BGRA4 packs A there: a 4 bit rotate right lines them up
+		public static void RGBA44442BGRA4(ref NativeArray<byte> data)
+		{
+			for (int id = 0; id < data.Length; id += 2)
+			{
+				int src = data[id] | (data[id + 1] << 8);
+				int dst = ((src >> 4) | (src << 12)) & 0xFFFF;
+				data[id] = (byte)(dst & 0xFF);
+				data[id + 1] = (byte)(dst >> 8);
+			}
+		}
 	}
 
 	//----------------------------------------------------------------------------
@@ -110,6 +128,14 @@ namespace PopcornFX
 				return EImageFormat.Format_DXT1;
 			else if (t.format == TextureFormat.DXT5)
 				return EImageFormat.Format_DXT5;
+			else if (t.format == TextureFormat.BC4)
+				return EImageFormat.Format_BC4_UNorm;
+			else if (t.format == TextureFormat.BC5)
+				return EImageFormat.Format_BC5_UNorm;
+			else if (t.format == TextureFormat.BC6H)
+				return EImageFormat.Format_BC6H_UF16;	// Unity exposes a single BC6H: the unsigned one
+			else if (t.format == TextureFormat.BC7)
+				return EImageFormat.Format_BC7;
 			else if (t.format == TextureFormat.ARGB32)
 			{
 				PKImageConverter.ARGB2BGRA(ref data);
@@ -122,6 +148,18 @@ namespace PopcornFX
 			}
 			else if (t.format == TextureFormat.BGRA32)
 				return EImageFormat.Format_BGRA8;
+			else if (t.format == TextureFormat.ARGB4444)	// same bit layout as BGRA4, the two just name it differently
+				return EImageFormat.Format_BGRA4;
+			else if (t.format == TextureFormat.RGBA4444)
+			{
+				PKImageConverter.RGBA44442BGRA4(ref data);
+				return EImageFormat.Format_BGRA4;
+			}
+			else if (t.format == TextureFormat.R8 ||
+					 t.format == TextureFormat.Alpha8)	// no alpha-only format on our side: the texel lands in .r
+				return EImageFormat.Format_Lum8;
+			else if (t.format == TextureFormat.RG16)
+				return EImageFormat.Format_LumAlpha8;
 			else if (t.format == TextureFormat.RGB24)
 			{
 				PKImageConverter.RGB2BGR(ref data);
@@ -135,6 +173,24 @@ namespace PopcornFX
 				return EImageFormat.Format_RGBA8_ETC2;
 			else if (t.format == TextureFormat.ETC2_RGBA1)
 				return EImageFormat.Format_RGB8A1_ETC2;
+			else if (t.format == TextureFormat.PVRTC_RGB2)
+				return EImageFormat.Format_RGB2_PVRTC1;
+			else if (t.format == TextureFormat.PVRTC_RGBA2)
+				return EImageFormat.Format_RGBA2_PVRTC1;
+			else if (t.format == TextureFormat.PVRTC_RGB4)
+				return EImageFormat.Format_RGB4_PVRTC1;
+			else if (t.format == TextureFormat.PVRTC_RGBA4)
+				return EImageFormat.Format_RGBA4_PVRTC1;
+			else if (t.format == TextureFormat.RHalf)
+				return EImageFormat.Format_Fp16Lum;
+			else if (t.format == TextureFormat.RGHalf)
+				return EImageFormat.Format_Fp16LumAlpha;
+			else if (t.format == TextureFormat.RGBAHalf)
+				return EImageFormat.Format_Fp16RGBA;
+			else if (t.format == TextureFormat.RFloat)
+				return EImageFormat.Format_Fp32Lum;
+			else if (t.format == TextureFormat.RGFloat)
+				return EImageFormat.Format_Fp32LumAlpha;
 			else if (t.format == TextureFormat.RGBAFloat)
 				return EImageFormat.Format_Fp32RGBA;
 			else

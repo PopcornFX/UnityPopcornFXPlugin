@@ -85,6 +85,12 @@
     <Filter Include="Particles\Headers">
       <UniqueIdentifier>{17E5C82E-83FB-C6C4-CC72-52E638C8974C}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Particles\Headers\Kernels">
+      <UniqueIdentifier>{9AEC5720-06AF-8BAA-4F5F-1A37BB606488}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Particles\Headers\Kernels\D3D12">
+      <UniqueIdentifier>{078FAF36-7372-BE76-7C75-ECB2E8D784C7}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Particles\Headers\Renderers">
       <UniqueIdentifier>{B026337A-1C34-6160-A51A-5D4B11272D17}</UniqueIdentifier>
     </Filter>
@@ -94,6 +100,9 @@
     <Filter Include="Particles\Headers\Samplers\CPU">
       <UniqueIdentifier>{E4EE2D7F-D014-F8E5-B95A-7DB1A51F1DB2}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Particles\Headers\Samplers\D3D12">
+      <UniqueIdentifier>{9A276702-8678-5244-AFDC-40069B8CE5AD}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Particles\Headers\Samplers\GPU">
       <UniqueIdentifier>{E8FF2D7F-D425-F8E5-BD6B-7DB1A9301DB2}</UniqueIdentifier>
     </Filter>
@@ -102,6 +111,9 @@
     </Filter>
     <Filter Include="Particles\Headers\Storage\Auto">
       <UniqueIdentifier>{A3E026A6-8F06-F10C-784C-76D8641116D9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Particles\Headers\Storage\D3D12">
+      <UniqueIdentifier>{8839146B-F41C-23AB-FD1F-51E76982E9FB}</UniqueIdentifier>
     </Filter>
     <Filter Include="Particles\Headers\Storage\GPU">
       <UniqueIdentifier>{56BEF1A7-C2D6-D8D1-8B83-686BF75A6D6B}</UniqueIdentifier>
@@ -117,6 +129,9 @@
     </Filter>
     <Filter Include="Particles\Headers\Updaters\CPU">
       <UniqueIdentifier>{4536E81B-315C-B282-1AA2-374E0667D74E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Particles\Headers\Updaters\D3D12">
+      <UniqueIdentifier>{3BCBD0B6-271C-BCF8-5080-AABA3C304F62}</UniqueIdentifier>
     </Filter>
     <Filter Include="Particles\Headers\Updaters\GPU">
       <UniqueIdentifier>{4947E81B-356D-B282-1EB3-374E0A78D74E}</UniqueIdentifier>
@@ -1017,6 +1032,9 @@
     <ClInclude Include="..\..\ExternalLibs\Runtime\pk_maths\include\simd\sse\simd_vector8.h">
       <Filter>Maths\Headers\SIMD\sse</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\Kernels\D3D12\kernel_d3d12.h">
+      <Filter>Particles\Headers\Kernels\D3D12</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\Renderers\ps_renderer_base.h">
       <Filter>Particles\Headers\Renderers</Filter>
     </ClInclude>
@@ -1089,11 +1107,32 @@
     <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\Samplers\CPU\sampler_cpu_vectorfield.h">
       <Filter>Particles\Headers\Samplers\CPU</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\Samplers\D3D12\image_gpu_d3d12.h">
+      <Filter>Particles\Headers\Samplers\D3D12</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\Samplers\D3D12\mesh_gpu_d3d12.h">
+      <Filter>Particles\Headers\Samplers\D3D12</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\Samplers\D3D12\rectangle_list_gpu_d3d12.h">
+      <Filter>Particles\Headers\Samplers\D3D12</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\Samplers\D3D12\sampler_d3d12.h">
+      <Filter>Particles\Headers\Samplers\D3D12</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\Samplers\GPU\sampler_gpu.h">
       <Filter>Particles\Headers\Samplers\GPU</Filter>
     </ClInclude>
     <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\Storage\Auto\storage_spatial_auto.h">
       <Filter>Particles\Headers\Storage\Auto</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\Storage\D3D12\storage_d3d12.h">
+      <Filter>Particles\Headers\Storage\D3D12</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\Storage\D3D12\storage_d3d12_stream.h">
+      <Filter>Particles\Headers\Storage\D3D12</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\Storage\D3D12\storage_spatial_d3d12.h">
+      <Filter>Particles\Headers\Storage\D3D12</Filter>
     </ClInclude>
     <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\Storage\GPU\storage_gpu.h">
       <Filter>Particles\Headers\Storage\GPU</Filter>
@@ -1118,6 +1157,9 @@
     </ClInclude>
     <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\Updaters\CPU\updater_cpu.h">
       <Filter>Particles\Headers\Updaters\CPU</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\Updaters\D3D12\updater_d3d12.h">
+      <Filter>Particles\Headers\Updaters\D3D12</Filter>
     </ClInclude>
     <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\Updaters\GPU\updater_gpu.h">
       <Filter>Particles\Headers\Updaters\GPU</Filter>
@@ -1180,6 +1222,9 @@
       <Filter>Particles\Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\ps_font_metrics_resource.h">
+      <Filter>Particles\Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\ps_gpu_d3d12.h">
       <Filter>Particles\Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\ps_init.h">
@@ -1273,9 +1318,6 @@
       <Filter>Particles\Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\ps_scene.h">
-      <Filter>Particles\Headers</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\ps_scripts_gpu.h">
       <Filter>Particles\Headers</Filter>
     </ClInclude>
     <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\ps_simcache.h">

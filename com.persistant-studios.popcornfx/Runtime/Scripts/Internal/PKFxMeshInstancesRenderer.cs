@@ -49,6 +49,7 @@ namespace PopcornFX
 		private IntPtr[] m_PerInstanceBuffer;
 
 		public int		m_ShaderVariation = 0;
+		public Vector4	m_NoColorStreamDefault = Vector4.one;
 		public string	m_DiffuseColorPropertyName;
 		public string	m_EmissiveColorPropertyName;
 		public string	m_AlphaRemapCursorPropertyName;
@@ -120,6 +121,9 @@ namespace PopcornFX
 			public int m_ShaderVariation;
 
 
+			[ReadOnly]
+			public Vector4 noColorStreamDefault;
+
 			public NativeArray<Matrix4x4> transforms;
 			public NativeArray<Vector4> diffuseColors;
 			public NativeArray<Vector4> emissiveColors;
@@ -161,6 +165,10 @@ namespace PopcornFX
 						Vector4 *instanceColor = (Vector4*)currentPtr;
 						diffuseColors[h] = instanceColor[offset + h];
 						currentPtr = instanceColor + count;
+					}
+					else
+					{
+						diffuseColors[h] = noColorStreamDefault;
 					}
 					if ((m_ShaderVariation & (int)EShaderVariationFlags.Has_Emissive) != 0)
 					{
@@ -423,6 +431,7 @@ namespace PopcornFX
 								job.buffer = m_PerInstanceBuffer[bufferIdx];
 								job.count = m_InstancesCount[bufferIdx];
 								job.m_ShaderVariation = m_ShaderVariation;
+								job.noColorStreamDefault = m_NoColorStreamDefault;
 
 								int dataLeft = Math.Min(m_InstancesCount[bufferIdx] - i, 1023);
 								bool isLit = false;
@@ -540,8 +549,12 @@ namespace PopcornFX
 
 						instanceTransform = (Matrix4x4*)currentPtr;
 						currentPtr = instanceTransform + instanceCount;
-						instanceDiffuseColor = (Vector4*)currentPtr;
-						currentPtr = instanceDiffuseColor + instanceCount;
+
+						if ((m_ShaderVariation & (int)EShaderVariationFlags.Has_Color) != 0)
+						{
+							instanceDiffuseColor = (Vector4*)currentPtr;
+							currentPtr = instanceDiffuseColor + instanceCount;
+						}
 
 						if ((m_ShaderVariation & (int)EShaderVariationFlags.Has_Emissive) != 0)
 						{
@@ -628,7 +641,8 @@ namespace PopcornFX
 								meshTransform = instanceTransform[i];
 							else
 								meshTransform = instanceTransform[i] * meshToDraw.m_ImportTransform;
-							m_PropertyBlock.SetVector(m_DiffuseColorPropertyName, instanceDiffuseColor[i]);
+							m_PropertyBlock.SetVector(m_DiffuseColorPropertyName,
+													  instanceDiffuseColor != null ? instanceDiffuseColor[i] : m_NoColorStreamDefault);
 							if (instanceEmissiveColor != null && !string.IsNullOrEmpty(m_EmissiveColorPropertyName))
 								m_PropertyBlock.SetVector(m_EmissiveColorPropertyName, instanceEmissiveColor[i]);
 							if (instanceAlphaCursor != null && !string.IsNullOrEmpty(m_AlphaRemapCursorPropertyName))

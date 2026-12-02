@@ -83,6 +83,11 @@ namespace	ShaderVariationFlags
 	};
 }
 
+bool	IsAlphaRemapCursorInput(const PopcornFX::SRendererFeatureFieldDefinition &field);
+bool	HasAlphaRemapCursorInput(const PopcornFX::TMemoryView<const PopcornFX::SRendererFeatureFieldDefinition> &additionalInputs);
+
+//----------------------------------------------------------------------------
+
 namespace	UVGeneration
 {
 	enum	EUVGeneration
@@ -203,6 +208,7 @@ public:
 
 	//TransformUVs Feature
 	bool						m_TransformUVs_RGBOnly;
+	CFloat2						m_TransformUVs_RotationCenter;
 
 	CParticleMaterialDescBillboard();
 
@@ -295,6 +301,7 @@ public:
 	float									m_AlphaThreshold;
 
 	bool									m_TransformUVs_RGBOnly;
+	CFloat2									m_TransformUVs_RotationCenter;
 	bool									m_UseVertexColor;
 
 
@@ -445,6 +452,8 @@ public:
 
 	void								CreateUnityMesh(u32 idx, bool gpuBillboarding, bool isEmissive3);
 
+	void								CreateUnityMeshIFN();
+
 	virtual void						UpdateThread_BuildBillboardingFlags(const PRendererDataBase &renderer) override;
 
 
@@ -471,6 +480,11 @@ public:
 	bool										m_HasCustomMat;
 	s64											m_CustomMatID;
 	unsigned int								m_UID;
+
+	bool										m_GPUStorage = false;
+
+	u32											m_UnityMeshIdx = 0;
+	bool										m_UnityMeshIsEmissive3 = false;
 };
 PK_DECLARE_REFPTRCLASS(UnityRendererCache);
 

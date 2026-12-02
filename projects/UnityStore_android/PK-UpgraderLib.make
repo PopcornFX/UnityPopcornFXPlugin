@@ -217,6 +217,7 @@ GENERATED += $(OBJDIR)/Gtt8_ExSound_Default.pkma.1.o
 GENERATED += $(OBJDIR)/Gzic_Distortion_Billboard.frag.o
 GENERATED += $(OBJDIR)/H4f2_Blur.h.o
 GENERATED += $(OBJDIR)/HSQU_Distortion_Billboard.pkma.o
+GENERATED += $(OBJDIR)/HViz_RenderCapture.pktx.o
 GENERATED += $(OBJDIR)/HbBl_Opaque_Ribbon.pkma.o
 GENERATED += $(OBJDIR)/Hsaq_Events_2.9.0.pkfx.o
 GENERATED += $(OBJDIR)/I3R2_Decal_Default.vert.o
@@ -366,6 +367,7 @@ GENERATED += $(OBJDIR)/core_upgrader_2_24_0_26241.o
 GENERATED += $(OBJDIR)/core_upgrader_2_25_0_27256.o
 GENERATED += $(OBJDIR)/core_upgrader_2_25_0_27280.o
 GENERATED += $(OBJDIR)/core_upgrader_2_25_0_27465.o
+GENERATED += $(OBJDIR)/core_upgrader_2_26_0_29160.o
 GENERATED += $(OBJDIR)/core_upgrader_2_2_0_56591.o
 GENERATED += $(OBJDIR)/core_upgrader_2_3_0_59136.o
 GENERATED += $(OBJDIR)/core_upgrader_2_3_0_59175.o
@@ -505,6 +507,7 @@ GENERATED += $(OBJDIR)/upg_upgrades_v2.22.0.o
 GENERATED += $(OBJDIR)/upg_upgrades_v2.23.0.o
 GENERATED += $(OBJDIR)/upg_upgrades_v2.24.0.o
 GENERATED += $(OBJDIR)/upg_upgrades_v2.25.0.o
+GENERATED += $(OBJDIR)/upg_upgrades_v2.26.0.o
 GENERATED += $(OBJDIR)/upg_upgrades_v2.3.0.o
 GENERATED += $(OBJDIR)/upg_upgrades_v2.4.0.o
 GENERATED += $(OBJDIR)/upg_upgrades_v2.5.0.o
@@ -589,6 +592,7 @@ OBJECTS += $(OBJDIR)/Gtt8_ExSound_Default.pkma.1.o
 OBJECTS += $(OBJDIR)/Gzic_Distortion_Billboard.frag.o
 OBJECTS += $(OBJDIR)/H4f2_Blur.h.o
 OBJECTS += $(OBJDIR)/HSQU_Distortion_Billboard.pkma.o
+OBJECTS += $(OBJDIR)/HViz_RenderCapture.pktx.o
 OBJECTS += $(OBJDIR)/HbBl_Opaque_Ribbon.pkma.o
 OBJECTS += $(OBJDIR)/Hsaq_Events_2.9.0.pkfx.o
 OBJECTS += $(OBJDIR)/I3R2_Decal_Default.vert.o
@@ -738,6 +742,7 @@ OBJECTS += $(OBJDIR)/core_upgrader_2_24_0_26241.o
 OBJECTS += $(OBJDIR)/core_upgrader_2_25_0_27256.o
 OBJECTS += $(OBJDIR)/core_upgrader_2_25_0_27280.o
 OBJECTS += $(OBJDIR)/core_upgrader_2_25_0_27465.o
+OBJECTS += $(OBJDIR)/core_upgrader_2_26_0_29160.o
 OBJECTS += $(OBJDIR)/core_upgrader_2_2_0_56591.o
 OBJECTS += $(OBJDIR)/core_upgrader_2_3_0_59136.o
 OBJECTS += $(OBJDIR)/core_upgrader_2_3_0_59175.o
@@ -877,6 +882,7 @@ OBJECTS += $(OBJDIR)/upg_upgrades_v2.22.0.o
 OBJECTS += $(OBJDIR)/upg_upgrades_v2.23.0.o
 OBJECTS += $(OBJDIR)/upg_upgrades_v2.24.0.o
 OBJECTS += $(OBJDIR)/upg_upgrades_v2.25.0.o
+OBJECTS += $(OBJDIR)/upg_upgrades_v2.26.0.o
 OBJECTS += $(OBJDIR)/upg_upgrades_v2.3.0.o
 OBJECTS += $(OBJDIR)/upg_upgrades_v2.4.0.o
 OBJECTS += $(OBJDIR)/upg_upgrades_v2.5.0.o
@@ -1164,6 +1170,9 @@ $(OBJDIR)/core_upgrader_2_25_0_27280.o: ../../ExternalLibs/pk_upgraderlib/src/Up
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
 $(OBJDIR)/core_upgrader_2_25_0_27465.o: ../../ExternalLibs/pk_upgraderlib/src/Upgrades/Data/2.25.0.27465/core_upgrader_2_25_0_27465.cpp
+	@echo "$(notdir $<)"
+	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
+$(OBJDIR)/core_upgrader_2_26_0_29160.o: ../../ExternalLibs/pk_upgraderlib/src/Upgrades/Data/2.26.0.29160/core_upgrader_2_26_0_29160.cpp
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
 $(OBJDIR)/core_upgrader_2_3_0_59136.o: ../../ExternalLibs/pk_upgraderlib/src/Upgrades/Data/2.3.0.59136/core_upgrader_2_3_0_59136.cpp
@@ -1503,6 +1512,9 @@ $(OBJDIR)/H4f2_Blur.h.o: ../../ExternalLibs/pk_upgraderlib/src/Upgrades/Data/Pop
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
 $(OBJDIR)/HSQU_Distortion_Billboard.pkma.o: ../../ExternalLibs/pk_upgraderlib/src/Upgrades/Data/PopcornFXEditorCore/Upgrades/HSQU_Distortion_Billboard.pkma.cpp
+	@echo "$(notdir $<)"
+	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
+$(OBJDIR)/HViz_RenderCapture.pktx.o: ../../ExternalLibs/pk_upgraderlib/src/Upgrades/Data/PopcornFXEditorCore/Upgrades/HViz_RenderCapture.pktx.cpp
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
 $(OBJDIR)/I3R2_Decal_Default.vert.o: ../../ExternalLibs/pk_upgraderlib/src/Upgrades/Data/PopcornFXEditorCore/Upgrades/I3R2_Decal_Default.vert.cpp
@@ -2025,6 +2037,9 @@ $(OBJDIR)/upg_upgrades_v2.24.0.o: ../../ExternalLibs/pk_upgraderlib/src/Upgrades
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
 $(OBJDIR)/upg_upgrades_v2.25.0.o: ../../ExternalLibs/pk_upgraderlib/src/Upgrades/upg_upgrades_v2.25.0.cpp
+	@echo "$(notdir $<)"
+	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
+$(OBJDIR)/upg_upgrades_v2.26.0.o: ../../ExternalLibs/pk_upgraderlib/src/Upgrades/upg_upgrades_v2.26.0.cpp
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
 $(OBJDIR)/upg_upgrades_v2.3.0.o: ../../ExternalLibs/pk_upgraderlib/src/Upgrades/upg_upgrades_v2.3.0.cpp

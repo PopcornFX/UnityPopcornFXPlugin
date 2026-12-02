@@ -89,6 +89,7 @@ OBJECTS :=
 
 GENERATED += $(OBJDIR)/AWindowContext.o
 GENERATED += $(OBJDIR)/AbstractGraphicScene.o
+GENERATED += $(OBJDIR)/ApiContextFactory.o
 GENERATED += $(OBJDIR)/BRDFLUT.o
 GENERATED += $(OBJDIR)/BasicSceneShaderDefinitions.o
 GENERATED += $(OBJDIR)/BlueNoise.o
@@ -110,6 +111,7 @@ GENERATED += $(OBJDIR)/GLSLShaderGenerator.o
 GENERATED += $(OBJDIR)/GLXContext.o
 GENERATED += $(OBJDIR)/Gizmo.o
 GENERATED += $(OBJDIR)/HLSLShaderGenerator.o
+GENERATED += $(OBJDIR)/HeadlessApiContext.o
 GENERATED += $(OBJDIR)/ImguiRhiImplem.o
 GENERATED += $(OBJDIR)/LightEntity.o
 GENERATED += $(OBJDIR)/MaterialToRHI.o
@@ -135,6 +137,7 @@ GENERATED += $(OBJDIR)/RHIGPUSorter.o
 GENERATED += $(OBJDIR)/RHIGraphicResources.o
 GENERATED += $(OBJDIR)/RHIParticleRenderDataFactory.o
 GENERATED += $(OBJDIR)/RHIRenderParticleSceneHelpers.o
+GENERATED += $(OBJDIR)/RenderCaptureRenderer.o
 GENERATED += $(OBJDIR)/RendererCache.o
 GENERATED += $(OBJDIR)/SampleLibShaderDefinitions.o
 GENERATED += $(OBJDIR)/SampleUtils.o
@@ -154,6 +157,7 @@ GENERATED += $(OBJDIR)/imgui_draw.o
 GENERATED += $(OBJDIR)/precompiled.o
 OBJECTS += $(OBJDIR)/AWindowContext.o
 OBJECTS += $(OBJDIR)/AbstractGraphicScene.o
+OBJECTS += $(OBJDIR)/ApiContextFactory.o
 OBJECTS += $(OBJDIR)/BRDFLUT.o
 OBJECTS += $(OBJDIR)/BasicSceneShaderDefinitions.o
 OBJECTS += $(OBJDIR)/BlueNoise.o
@@ -175,6 +179,7 @@ OBJECTS += $(OBJDIR)/GLSLShaderGenerator.o
 OBJECTS += $(OBJDIR)/GLXContext.o
 OBJECTS += $(OBJDIR)/Gizmo.o
 OBJECTS += $(OBJDIR)/HLSLShaderGenerator.o
+OBJECTS += $(OBJDIR)/HeadlessApiContext.o
 OBJECTS += $(OBJDIR)/ImguiRhiImplem.o
 OBJECTS += $(OBJDIR)/LightEntity.o
 OBJECTS += $(OBJDIR)/MaterialToRHI.o
@@ -200,6 +205,7 @@ OBJECTS += $(OBJDIR)/RHIGPUSorter.o
 OBJECTS += $(OBJDIR)/RHIGraphicResources.o
 OBJECTS += $(OBJDIR)/RHIParticleRenderDataFactory.o
 OBJECTS += $(OBJDIR)/RHIRenderParticleSceneHelpers.o
+OBJECTS += $(OBJDIR)/RenderCaptureRenderer.o
 OBJECTS += $(OBJDIR)/RendererCache.o
 OBJECTS += $(OBJDIR)/SampleLibShaderDefinitions.o
 OBJECTS += $(OBJDIR)/SampleUtils.o
@@ -283,6 +289,9 @@ endif
 $(OBJDIR)/precompiled.o: ../../SDK/Samples/PK-Samples/precompiled/precompiled.cpp
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
+$(OBJDIR)/ApiContextFactory.o: ../../SDK/Samples/PK-Samples/PK-SampleLib/ApiContext/ApiContextFactory.cpp
+	@echo "$(notdir $<)"
+	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
 $(OBJDIR)/D3D11Context.o: ../../SDK/Samples/PK-Samples/PK-SampleLib/ApiContext/D3D/D3D11Context.cpp
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
@@ -338,6 +347,12 @@ $(OBJDIR)/ProfilerRenderer.o: ../../SDK/Samples/PK-Samples/PK-SampleLib/Profiler
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
 $(OBJDIR)/RHIRenderParticleSceneHelpers.o: ../../SDK/Samples/PK-Samples/PK-SampleLib/RHIRenderParticleSceneHelpers.cpp
+	@echo "$(notdir $<)"
+	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
+$(OBJDIR)/HeadlessApiContext.o: ../../SDK/Samples/PK-Samples/PK-SampleLib/RenderCapture/HeadlessApiContext.cpp
+	@echo "$(notdir $<)"
+	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
+$(OBJDIR)/RenderCaptureRenderer.o: ../../SDK/Samples/PK-Samples/PK-SampleLib/RenderCapture/RenderCaptureRenderer.cpp
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
 $(OBJDIR)/FeatureRenderingSettings.o: ../../SDK/Samples/PK-Samples/PK-SampleLib/RenderIntegrationRHI/FeatureRenderingSettings.cpp

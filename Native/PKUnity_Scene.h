@@ -12,15 +12,23 @@
 #include "RenderingIntegration/FrameCollectorUnityTypes.h"
 
 #include "ManagedToNative.h"
+#include "NativeToManaged.h"
 #include "DelayedEffectsMethods.h"
+
+#include <pk_particles/include/Updaters/Auto/updater_auto.h>
+#include <pk_particles/include/Updaters/D3D12/updater_d3d12.h>
+#include <pk_particles/include/Storage/Auto/storage_spatial_auto.h>
+#include <pk_kernel/include/kr_threads.h>
 
 class	IRenderAPIData;
 struct	SRaycastPack;
+struct	ID3D12Resource;
 
 __PK_API_BEGIN
 //----------------------------------------------------------------------------
 
 class	CPKFXEffect;
+class	CUnityGPUStorageBatch;
 
 //----------------------------------------------------------------------------
 //
@@ -232,7 +240,6 @@ public:
 	// Both of those need to be called for the particles to be correctly updated:
 	void						SyncPreviousUpdateAndRunDeferredCallsIFN();
 	void						LaunchUpdate(float dt);
-	bool						_RefreshRenderContextViews();
 	// Then build draw-calls:
 	void						BuildDrawCalls(const SUnitySceneView &view);
 
@@ -257,7 +264,95 @@ public:
 
 	//	RenderHelpers integration
 	CRendererBatchDrawer						*NewBatchDrawer(ERendererClass rendererType, const PRendererCacheBase &rendererCache, bool gpuStorage);
+	CRendererBatchDrawer						*NewBatchDrawer_GameThread(ERendererClass rendererType, const PRendererCacheBase &rendererCache, bool gpuStorage);
 	PRendererCacheBase							NewRendererCache(const PRendererDataBase &renderer, const CParticleDescriptor *particleDesc);
+
+	//GPU Sim
+	static bool	_SimDispatchFallbackOnCPU(const CParticleDescriptor *descriptor);
+
+	static bool	MeshRendererNeedsCPUStorage(const SRendererDeclaration &decl);
+
+#if	(PK_PARTICLES_UPDATER_USE_D3D12 != 0)
+	bool		GPUSimEnabled() const { return m_EnableD3D12; }
+#else
+	bool		GPUSimEnabled() const { return false; }
+#endif
+
+	// Best-effort prediction of the SDK's per-layer dispatch, usable at effect preload before any
+	// medium exists. It can over-predict: CParticleUpdateManager_Auto still falls back to the CPU
+	// updater when the GPU one fails to build. Only use it to skip work that is merely wasted when
+	// wrong, never for state a CPU drawer would then need.
+	// SimLocationHint_Auto resolves to CPU in updater_auto_manager.cpp, so only an explicit GPU hint counts.
+	bool		IsGPUStorageLayer(const CParticleDescriptor *descriptor) const
+	{
+		return	GPUSimEnabled() &&
+				descriptor != null &&
+				descriptor->PreferredSimLocation() == SimLocationHint_GPU &&
+				!_SimDispatchFallbackOnCPU(descriptor);
+	}
+
+	// One sim task queue per medium collection
+	enum	ED3D12TaskQueue
+	{
+		D3D12TaskQueue_Particles = 0,
+		D3D12TaskQueue_GameThread,
+		__D3D12TaskQueue_Count
+	};
+
+	// GPU-storage draw calls emitted in this scope are recorded later, by BuildDrawCalls
+	class	CScopedDeferredGPUStorageMirror
+	{
+	public:
+		CScopedDeferredGPUStorageMirror(CPKFXScene &scene, ED3D12TaskQueue simTaskQueue);
+		~CScopedDeferredGPUStorageMirror();
+	private:
+		CPKFXScene	&m_Scene;
+	};
+	bool	IsGPUStorageMirrorDeferred(ED3D12TaskQueue &outSimTaskQueue) const;
+
+	// GPU-storage buffer (re)configuration: Unity ComputeBuffer ctor / Material setters must run on the main thread.
+	// Mirrors UE's ParticleScene::RenderModule_PreUpdate pattern: GPU-storage batches register here when set up,
+	// and the main thread walks the registry once per frame (in SyncPreviousUpdateAndRunDeferredCallsIFN, after UpdateFence)
+	// to call ::OnConfigureGPUStorageBuffers synchronously.
+#if	(PK_PARTICLES_UPDATER_USE_D3D12 != 0)
+	void	RegisterGPUStorageBatch(CUnityGPUStorageBatch *batch);
+	void	UnregisterGPUStorageBatch(CUnityGPUStorageBatch *batch);
+	void	ConfigureGPUStorageBatchesIFN();
+	// Any thread, never under the batch lock
+	void	QueueGPUStorageRecord(CUnityGPUStorageBatch *batch);
+	void	DequeueGPUStorageRecord(CUnityGPUStorageBatch *batch);
+	// RenderThread, from the plugin event
+	void	RecordGPUStorageBatchesIFN();
+	// RenderThread, when there is no view
+	void	DropGPUStorageRecordsIFN();
+	void	InvalidateGPUStorageBatchBuffers(int managedRendererGUID);
+
+	void	RetireD3D12Resource(ID3D12Resource *resource);
+	void	FlushRetiredD3D12ResourcesIFN(bool force);
+
+	// D3D12 updater lifecycle
+	bool	D3D12Ready() const { return m_D3D12Ready; }
+	// Call once per medium collection: each owns its own auto update manager, so each needs its own bind.
+	bool	D3D12_InitIFN(CParticleUpdateManager_Auto *updateManagerAuto, CParticleSpatialStorageManager_Auto *spatialManagerAuto, ED3D12TaskQueue taskQueue);
+	void	D3D12_Destroy();
+	// RenderThread: Submit queued sim command-lists to the Unity D3D12 command queue
+	void	D3D12_SubmitSimCommandLists();
+	void	D3D12_SubmitSimCommandListsUpTo(ED3D12TaskQueue queue, u64 taskMark);
+	void	D3D12_SubmitIfStarvedIFN();
+	u64		D3D12_EnqueuedTaskMark(ED3D12TaskQueue queue);
+	u64		D3D12_SubmittedTaskMark(ED3D12TaskQueue queue);
+	// Any Thread: Enqueue callbacks registered on the SDK D3D12 contexts.
+	void	D3D12_EnqueueTask(const PParticleUpdaterTaskD3D12 &task);
+	void	D3D12_EnqueueGameThreadTask(const PParticleUpdaterTaskD3D12 &task);
+#else
+	void	ConfigureGPUStorageBatchesIFN() {}
+	void	RecordGPUStorageBatchesIFN() {}
+	void	DropGPUStorageRecordsIFN() {}
+	void	D3D12_SubmitIfStarvedIFN() {}
+	void	InvalidateGPUStorageBatchBuffers(int managedRendererGUID) { (void)managedRendererGUID; }
+	void	RetireD3D12Resource(ID3D12Resource *resource) { (void)resource; }
+	void	FlushRetiredD3D12ResourcesIFN(bool force) { (void)force; }
+#endif // (PK_PARTICLES_UPDATER_USE_D3D12 != 0)
 
 	//Events
 private:
@@ -408,6 +503,8 @@ public:
 protected:
 
 	bool								_ResetParticleMediumCollections();
+	void								_UninstallFrameCollectors();
+	bool								_RefreshRenderContextViews();
 
 	PMeshNew							m_CollisionMesh;
 	float								m_CollisionMeshScale;
@@ -475,9 +572,55 @@ private:
 
 	Threads::CCriticalSection					m_test;
 	PopcornFX::CTimer							m_UpdateTimer;
+	// Render-thread update path: no update may start while the render thread fences and collects
+	Threads::CCriticalSection					m_UpdateCollectLock;
+	Threads::CCriticalSection					m_BuildDrawCallsLock;
 
 	s32											m_UnityVersion = 0;
 	bool										m_RaycastHitUsesEntityId = false;
+
+	TAtomic<u32>								m_DeferredGPUStorageMirrorThread = 0;	// thread id + 1, 0 outside the scope
+	ED3D12TaskQueue								m_DeferredGPUStorageMirrorQueue = D3D12TaskQueue_Particles;	// only read by the scope's thread
+
+#if	(PK_PARTICLES_UPDATER_USE_D3D12 != 0)
+	bool										m_EnableD3D12 = false;
+	bool										m_D3D12Ready = false;
+	ID3D12Device								*m_D3D12_Device = null;
+	u64											m_D3D12_TimestampFrequency = 0;
+
+	void										_D3D12_UnbindCollection(CParticleMediumCollection *collection);
+
+	Threads::CCriticalSection					m_D3D12_Tasks_Lock;
+	struct	SD3D12TaskQueue
+	{
+		TArray<PParticleUpdaterTaskD3D12>	m_PendingTasks;
+		u64									m_EnqueuedCount = 0;
+		u64									m_SubmittedCount = 0;
+	};
+	SD3D12TaskQueue								m_D3D12_TaskQueues[__D3D12TaskQueue_Count];	// guarded by m_D3D12_Tasks_Lock
+
+	void										_D3D12_EnqueueTask(ED3D12TaskQueue queue, const PParticleUpdaterTaskD3D12 &task);
+	// Caller holds m_GPUStoragePendingRecordsLock
+	void										_D3D12_SubmitUpToPendingMirrors();
+	u32											m_D3D12_FramesSinceSubmit = 0;	// guarded by m_D3D12_Tasks_Lock
+
+	// Registry of live GPU-storage batches, walked on the main thread to perform ConfigureLayout.
+	Threads::CCriticalSection							m_GPUStorageBatchesLock;
+	TArray<CUnityGPUStorageBatch *>						m_GPUStorageBatches;
+	// Not m_GPUStorageBatchesLock: deadlock with managed calls
+	Threads::CCriticalSection							m_GPUStoragePendingRecordsLock;
+	TArray<CUnityGPUStorageBatch *>						m_GPUStoragePendingRecords;
+
+	struct	SRetiredD3D12Resource
+	{
+		ID3D12Resource		*m_Resource = null;
+		u64					m_FenceValue = 0;
+		u32					m_RetiredFrame = 0;
+	};
+	Threads::CCriticalSection							m_RetiredD3D12ResourcesLock;
+	TArray<SRetiredD3D12Resource>						m_RetiredD3D12Resources;
+	u32													m_D3D12RetireFrame = 0;
+#endif // (PK_PARTICLES_UPDATER_USE_D3D12 != 0)
 };
 PK_DECLARE_REFPTRCLASS(PKFXScene);
 

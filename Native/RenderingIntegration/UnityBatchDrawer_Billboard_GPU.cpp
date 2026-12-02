@@ -37,7 +37,11 @@ bool		CUnityBatchDrawer_Billboard_GPU::Setup(const CRendererDataBase *renderer, 
 	if (!CRendererBatchJobs_Billboard_GPUBB::Setup(renderer, owner, fc, storageClass))
 		return false;
 	owner->m_OnRenderMediumActiveStateChanged += FastDelegate<void(CParticleRenderMedium*, bool)>(this, &CUnityBatchDrawer_Billboard_GPU::_OnRenderMediumActiveStateChanged);
-	
+
+	CUnityRendererCache	*cache = static_cast<CUnityRendererCache *>(renderer->m_RendererCache.Get());
+	if (cache != null)
+		cache->CreateUnityMeshIFN();
+
 	return true;
 }
 
@@ -164,13 +168,15 @@ void	CUnityBatchDrawer_Billboard_GPU::_UpdateThread_ResizeUnityMesh(const SUnity
 			{
 				const u32	indirectArgsSize = 5 * sizeof(u32);
 				u32			*mappedArgs = static_cast<u32*>(ctx.m_RenderApiData->BeginModifyNativeBuffer(m_UnityMeshInfoPerViews[0].m_IndirectArgsHandler, false, indirectArgsSize, indirectArgsSize));
-
-				mappedArgs[0] = m_ParticleCount * m_UnityMeshInfo.m_IndirectArgsParticleCountMultiplier;
-				mappedArgs[1] = 1;
-				mappedArgs[2] = 0;
-				mappedArgs[3] = 0;
-				mappedArgs[4] = 0;
-				ctx.m_RenderApiData->EndModifyNativeBuffer(m_UnityMeshInfoPerViews[0].m_IndirectArgsHandler, false);
+				if (mappedArgs != null)
+				{
+					mappedArgs[0] = m_ParticleCount * m_UnityMeshInfo.m_IndirectArgsParticleCountMultiplier;
+					mappedArgs[1] = 1;
+					mappedArgs[2] = 0;
+					mappedArgs[3] = 0;
+					mappedArgs[4] = 0;
+					ctx.m_RenderApiData->EndModifyNativeBuffer(m_UnityMeshInfoPerViews[0].m_IndirectArgsHandler, false);
+				}
 			}
 		}
 	}
@@ -269,6 +275,19 @@ bool CUnityBatchDrawer_Billboard_GPU::AllocBuffers(SRenderContext &ctx)
 
 		if (viewCount > 0)
 		{
+			// See CUnityBatchDrawer_Billboard: cache predicted GPU storage, SDK gave us a CPU-storage
+			// drawer, so no managed renderer exists to feed.
+			if (rendererCache->m_UnityMeshInfoPerViews.Count() < viewCount ||
+				rendererCache->m_UnityMeshInfoPerViews.First().m_RendererGUID < 0)
+			{
+				if (!m_MissingUnityMeshLogged)
+				{
+					m_MissingUnityMeshLogged = true;
+					CLog::Log(PK_ERROR, "CUnityBatchDrawer_Billboard_GPU: renderer cache has no Unity mesh (GPU-storage prediction mismatch), layer will not render");
+				}
+				return false;
+			}
+
 			if (!PK_VERIFY(m_UnityMeshInfoPerViews.Resize(viewCount)))
 				return false;
 
@@ -299,6 +318,7 @@ bool CUnityBatchDrawer_Billboard_GPU::AllocBuffers(SRenderContext &ctx)
 					if (PK_VERIFY(bbRequest != null))
 						m_AtlasList = bbRequest->m_Atlas;
 				}
+				m_IsEmissive3 = false;
 				for (u32 i = 0; i < m_AdditionalInputs.Count(); ++i)
 				{
 					const SRendererFeatureFieldDefinition	&addInput = m_AdditionalInputs[i];
@@ -361,7 +381,9 @@ bool CUnityBatchDrawer_Billboard_GPU::MapBuffers(SRenderContext &ctx)
 	const u32	iboMapSize = m_IndexCount * (m_UnityMeshInfo.m_LargeIndices == ManagedBool_True ? 4 : 2);
 
 	// Map the final buffers:
-	m_MappedVtxBuffer[0] = renderContext.m_RenderApiData->BeginModifyNativeBuffer(m_UnityMeshInfoPerViews[0].m_VBHandler, false, vboFullSize, vboMapSize);
+	if (m_MappedVtxBuffer.Empty() && !PK_VERIFY(m_MappedVtxBuffer.Resize(1)))
+		return false;
+	m_MappedVtxBuffer[0] =renderContext.m_RenderApiData->BeginModifyNativeBuffer(m_UnityMeshInfoPerViews[0].m_VBHandler, false, vboFullSize, vboMapSize);
 	if (!PK_VERIFY(m_MappedVtxBuffer[0] != null))
 		return false;
 	m_MappedIdxBuffer = renderContext.m_RenderApiData->BeginModifyNativeBuffer(m_UnityMeshInfoPerViews[0].m_IBHandler, true, iboFullSize, iboMapSize);
@@ -552,7 +574,7 @@ bool	CUnityBatchDrawer_Billboard_GPU::_RenderThread_SetupBuffersGeomBillboards(c
 			field.m_Storage.m_Stride = sizeof(CFloat4);
 			rawBufferOffset += sizeof(float) * 4;
 		}
-		else if (addInput.m_Name == BasicRendererProperties::SID_AlphaRemap_Cursor() && addInput.m_Type == BaseType_Float)
+		else if (IsAlphaRemapCursorInput(addInput))
 		{
 			if (!PK_VERIFY(m_ParticleBuffers.m_AdditionalFieldsBuffers.PushBack().Valid()))
 				return false;

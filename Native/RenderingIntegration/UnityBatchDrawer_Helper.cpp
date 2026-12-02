@@ -12,6 +12,94 @@
 
 //----------------------------------------------------------------------------
 
+u32		SParticleSourceBuffers::MissingSourceFlags(u32 shaderVariationFlags, bool isEmissive3) const
+{
+	const bool	hasCorrectDeformation = (shaderVariationFlags & ShaderVariationFlags::Has_CorrectDeformation) != 0;
+	const bool	hasAnimBlend = (shaderVariationFlags & ShaderVariationFlags::Has_AnimBlend) != 0;
+	u32			missing = 0;
+
+	if ((shaderVariationFlags & ShaderVariationFlags::Has_Lighting) != 0 && m_Normals == null)
+		missing |= ShaderVariationFlags::Has_Lighting;
+	if ((shaderVariationFlags & ShaderVariationFlags::Has_Color) != 0 && m_Colors == null)
+		missing |= ShaderVariationFlags::Has_Color;
+	if (hasCorrectDeformation && (m_UVFactors == null || m_UVRemap == null))
+		missing |= ShaderVariationFlags::Has_CorrectDeformation;
+	if (hasAnimBlend && (m_TexCoords0 == null || m_TexCoords1 == null || m_AtlasId == null))
+		missing |= ShaderVariationFlags::Has_AnimBlend;
+	if ((shaderVariationFlags & ShaderVariationFlags::Has_AlphaRemap) != 0 && m_AlphaCursor == null)
+		missing |= ShaderVariationFlags::Has_AlphaRemap;
+	if ((shaderVariationFlags & ShaderVariationFlags::Has_Emissive) != 0 &&
+		(isEmissive3 ? m_EmissiveColors3 == null : m_EmissiveColors4 == null))
+		missing |= ShaderVariationFlags::Has_Emissive;
+	// The rotation is packed with another semantic in the corrected and anim-blended layouts, but
+	// _CopyData fills it in all three, so it is always required.
+	if ((shaderVariationFlags & ShaderVariationFlags::Has_TransformUVs) != 0 &&
+		(m_TransformUVsScale == null || m_TransformUVsOffset == null || m_TransformUVsRotate == null))
+		missing |= ShaderVariationFlags::Has_TransformUVs;
+	if ((shaderVariationFlags & ShaderVariationFlags::Has_Atlas) != 0 && m_AtlasId == null)
+		missing |= ShaderVariationFlags::Has_Atlas;
+	if ((shaderVariationFlags & ShaderVariationFlags::Has_AlphaMasks) != 0 &&
+		(m_AlphaMasksCursor1 == null || m_AlphaMasksCursor2 == null))
+		missing |= ShaderVariationFlags::Has_AlphaMasks;
+	if ((shaderVariationFlags & ShaderVariationFlags::Has_UVDistortions) != 0 &&
+		(m_UVDistortionsCursor1 == null || m_UVDistortionsCursor2 == null))
+		missing |= ShaderVariationFlags::Has_UVDistortions;
+	if ((shaderVariationFlags & ShaderVariationFlags::Has_Dissolve) != 0 && m_DissolveCursor == null)
+		missing |= ShaderVariationFlags::Has_Dissolve;
+	return missing;
+}
+
+//----------------------------------------------------------------------------
+
+static const char	*_ShaderVariationName(u32 flag)
+{
+	switch (flag)
+	{
+	case	ShaderVariationFlags::Has_CorrectDeformation:	return "CorrectDeformation";
+	case	ShaderVariationFlags::Has_AnimBlend:			return "AnimBlend";
+	case	ShaderVariationFlags::Has_AlphaRemap:			return "AlphaRemap";
+	case	ShaderVariationFlags::Has_Lighting:				return "Lighting";
+	case	ShaderVariationFlags::Has_Color:				return "Color";
+	case	ShaderVariationFlags::Has_Atlas:				return "Atlas";
+	case	ShaderVariationFlags::Has_Emissive:				return "Emissive";
+	case	ShaderVariationFlags::Has_TransformUVs:			return "TransformUVs";
+	case	ShaderVariationFlags::Has_AlphaMasks:			return "AlphaMasks";
+	case	ShaderVariationFlags::Has_UVDistortions:		return "UVDistortions";
+	case	ShaderVariationFlags::Has_Dissolve:				return "Dissolve";
+	default:										return "?";
+	}
+}
+
+//----------------------------------------------------------------------------
+
+static const u32	kLayoutSelectingVariations =	ShaderVariationFlags::Has_CorrectDeformation |
+													ShaderVariationFlags::Has_AnimBlend;
+
+void	DropShaderVariationsWithoutSource(CBillboard_Exec_SOA_OAS &exec, u32 &reportedFlags)
+{
+	const u32	missing = exec.m_ParticleBuffers.MissingSourceFlags(exec.m_ShaderVariationFlags, exec.m_IsEmissive3);
+
+	if (missing == 0)
+		return;
+
+	exec.m_ShaderVariationFlags &= ~(missing & ~kLayoutSelectingVariations);
+
+	const u32	unreported = missing & ~reportedFlags;
+
+	reportedFlags |= missing;
+	for (u32 bit = 0; bit < ShaderVariationFlags::ShaderVariation_Count; ++bit)
+	{
+		const u32	flag = 1U << bit;
+
+		if ((unreported & flag) != 0)
+			CLog::Log(PK_WARN, "Renderer declares the '%s' shader variation but no particle stream feeds it: "
+					  "the vertex attribute is left unwritten. The renderer's material and its per-particle inputs disagree.",
+					  _ShaderVariationName(flag));
+	}
+}
+
+//----------------------------------------------------------------------------
+
 void	CBillboard_Exec_SOA_OAS::operator()(const Drawers::SBillboard_ExecPage &batch)
 {
 	const u32		renderedParticleCount = batch.m_Page->RenderedParticleCount();
@@ -64,19 +152,24 @@ void	CBillboard_Exec_SOA_OAS::_CopyData(u32 vertexOffset, u32 vertexCount)
 		}
 		if ((m_ShaderVariationFlags & ShaderVariationFlags::Has_CorrectDeformation) != 0)
 		{
-			FillUVFactors(&(m_ParticleBuffers.m_UVFactors[vertexID]), bfPtr, *m_SemanticOffsets);
+			if (m_ParticleBuffers.m_UVFactors != null)
+				FillUVFactors(&(m_ParticleBuffers.m_UVFactors[vertexID]), bfPtr, *m_SemanticOffsets);
 			if ((m_ShaderVariationFlags & ShaderVariationFlags::Has_AlphaRemap) != 0)
 				FillAlphaCursor(&(m_ParticleBuffers.m_AlphaCursor[vertexID]), bfPtr, *m_SemanticOffsets); // Packed with UVFactor
 			if ((m_ShaderVariationFlags & ShaderVariationFlags::Has_TransformUVs) != 0)
 				FillTransformUVsRotate(&(m_ParticleBuffers.m_TransformUVsRotate[vertexID]), bfPtr, *m_SemanticOffsets); // Packed with UVFactor
 
-			FillUVScalesAndOffsets(&(((CFloat4*)m_ParticleBuffers.m_UVRemap)[vertexID]), bfPtr, *m_SemanticOffsets);
+			if (m_ParticleBuffers.m_UVRemap != null)
+				FillUVScalesAndOffsets(&(((CFloat4*)m_ParticleBuffers.m_UVRemap)[vertexID]), bfPtr, *m_SemanticOffsets);
 		}
 		else if ((m_ShaderVariationFlags & ShaderVariationFlags::Has_AnimBlend) != 0)
 		{
-			FillUV0(&(m_ParticleBuffers.m_TexCoords0[vertexID]), bfPtr, *m_SemanticOffsets);
-			FillUV1(&(m_ParticleBuffers.m_TexCoords1[vertexID]), bfPtr, *m_SemanticOffsets);
-			FillAtlasId(&(m_ParticleBuffers.m_AtlasId[vertexID]), bfPtr, *m_SemanticOffsets);
+			if (m_ParticleBuffers.m_TexCoords0 != null)
+				FillUV0(&(m_ParticleBuffers.m_TexCoords0[vertexID]), bfPtr, *m_SemanticOffsets);
+			if (m_ParticleBuffers.m_TexCoords1 != null)
+				FillUV1(&(m_ParticleBuffers.m_TexCoords1[vertexID]), bfPtr, *m_SemanticOffsets);
+			if (m_ParticleBuffers.m_AtlasId != null)
+				FillAtlasId(&(m_ParticleBuffers.m_AtlasId[vertexID]), bfPtr, *m_SemanticOffsets);
 			if ((m_ShaderVariationFlags & ShaderVariationFlags::Has_AlphaRemap) != 0)
 				FillAlphaCursor(&(m_ParticleBuffers.m_AlphaCursor[vertexID]), bfPtr, *m_SemanticOffsets); // Packed with AtlasID
 			if ((m_ShaderVariationFlags & ShaderVariationFlags::Has_TransformUVs) != 0)

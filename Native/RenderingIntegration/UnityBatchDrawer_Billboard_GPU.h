@@ -46,6 +46,7 @@ private:
 	CParticleMaterialDescBillboard	m_MaterialDescBillboard;
 	SUnityMeshInfo					m_UnityMeshInfo;
 	CAABB							m_BBox;
+	bool							m_MissingUnityMeshLogged = false;
 
 	PCRectangleList					m_AtlasList;
 

@@ -16,6 +16,7 @@ ifeq ($(config),debug_x64)
   PK_AssetBaker_config = debug_x64
   PK_UpgraderLib_config = debug_x64
   PK_Upgrader_config = debug_x64
+  PK_CaptureTool_config = debug_x64
   PK_Sample_01_BasicStartup_config = debug_x64
   PK_Sample_02_BasicEvolve_config = debug_x64
   PK_Sample_03_EngineHooks_config = debug_x64
@@ -46,6 +47,7 @@ else ifeq ($(config),debug_arm64)
   PK_AssetBaker_config = debug_arm64
   PK_UpgraderLib_config = debug_arm64
   PK_Upgrader_config = debug_arm64
+  PK_CaptureTool_config = debug_arm64
   PK_Sample_01_BasicStartup_config = debug_arm64
   PK_Sample_02_BasicEvolve_config = debug_arm64
   PK_Sample_03_EngineHooks_config = debug_arm64
@@ -76,6 +78,7 @@ else ifeq ($(config),release_x64)
   PK_AssetBaker_config = release_x64
   PK_UpgraderLib_config = release_x64
   PK_Upgrader_config = release_x64
+  PK_CaptureTool_config = release_x64
   PK_Sample_01_BasicStartup_config = release_x64
   PK_Sample_02_BasicEvolve_config = release_x64
   PK_Sample_03_EngineHooks_config = release_x64
@@ -106,6 +109,7 @@ else ifeq ($(config),release_arm64)
   PK_AssetBaker_config = release_arm64
   PK_UpgraderLib_config = release_arm64
   PK_Upgrader_config = release_arm64
+  PK_CaptureTool_config = release_arm64
   PK_Sample_01_BasicStartup_config = release_arm64
   PK_Sample_02_BasicEvolve_config = release_arm64
   PK_Sample_03_EngineHooks_config = release_arm64
@@ -134,6 +138,7 @@ else ifeq ($(config),retail_x64)
   PK_ParticlesToolbox_SDK1_config = retail_x64
   PK_UpgraderLib_config = retail_x64
   PK_Upgrader_config = retail_x64
+  PK_CaptureTool_config = retail_x64
   PK_Sample_01_BasicStartup_config = retail_x64
   PK_Sample_02_BasicEvolve_config = retail_x64
   PK_Sample_03_EngineHooks_config = retail_x64
@@ -161,6 +166,7 @@ else ifeq ($(config),retail_arm64)
   PK_ParticlesToolbox_SDK1_config = retail_arm64
   PK_UpgraderLib_config = retail_arm64
   PK_Upgrader_config = retail_arm64
+  PK_CaptureTool_config = retail_arm64
   PK_Sample_01_BasicStartup_config = retail_arm64
   PK_Sample_02_BasicEvolve_config = retail_arm64
   PK_Sample_03_EngineHooks_config = retail_arm64
@@ -186,9 +192,9 @@ else
   $(error "invalid configuration $(config)")
 endif
 
-PROJECTS := PK-Runtime_SDK1 PK-Discretizers_SDK1 PK-ParticlesToolbox_SDK1 PK-AssetBakerLib PK-AssetBaker PK-UpgraderLib PK-Upgrader PK-Sample_01_BasicStartup PK-Sample_02_BasicEvolve PK-Sample_03_EngineHooks PK-Sample_04_Baking PK-Sample_05_Upgrader PK-RenderHelpers_SDK1 PK-RHI_SDK1 PK-SampleLib PK-ShaderTool PK-MCPP_SDK1 PK-Sample_01_BasicRendering PK-Sample_02_FullIntegration PK-Sample_04_EffectInterface PK-Sample_05_Stats PK-Sample_06_SimInterface PK-Sample_07_LOD PK-Sample_08_CustomCollision PK-Sample_09_AsyncLoading PK-Sample_10_AsyncRendering PK-Sample_11_ThreadPool PK-Sample_12_GBufferSampling
+PROJECTS := PK-Runtime_SDK1 PK-Discretizers_SDK1 PK-ParticlesToolbox_SDK1 PK-AssetBakerLib PK-AssetBaker PK-UpgraderLib PK-Upgrader PK-CaptureTool PK-Sample_01_BasicStartup PK-Sample_02_BasicEvolve PK-Sample_03_EngineHooks PK-Sample_04_Baking PK-Sample_05_Upgrader PK-RenderHelpers_SDK1 PK-RHI_SDK1 PK-SampleLib PK-ShaderTool PK-MCPP_SDK1 PK-Sample_01_BasicRendering PK-Sample_02_FullIntegration PK-Sample_04_EffectInterface PK-Sample_05_Stats PK-Sample_06_SimInterface PK-Sample_07_LOD PK-Sample_08_CustomCollision PK-Sample_09_AsyncLoading PK-Sample_10_AsyncRendering PK-Sample_11_ThreadPool PK-Sample_12_GBufferSampling
 
-.PHONY: all clean help $(PROJECTS) Rendering Runtime Samples Samples/Basic Tools Tools/AssetBaker Tools/Upgrader
+.PHONY: all clean help $(PROJECTS) Rendering Runtime Samples Samples/Basic Tools Tools/AssetBaker Tools/Upgrader UnitTests
 
 all: $(PROJECTS)
 
@@ -205,6 +211,8 @@ Tools: Tools/AssetBaker Tools/Upgrader PK-MCPP_SDK1 PK-ShaderTool
 Tools/AssetBaker: PK-AssetBaker PK-AssetBakerLib
 
 Tools/Upgrader: PK-Upgrader PK-UpgraderLib
+
+UnitTests: PK-CaptureTool
 
 PK-Runtime_SDK1:
 ifneq (,$(PK_Runtime_SDK1_config))
@@ -246,6 +254,12 @@ PK-Upgrader: PK-UpgraderLib
 ifneq (,$(PK_Upgrader_config))
 	@echo "==== Building PK-Upgrader ($(PK_Upgrader_config)) ===="
 	@${MAKE} --no-print-directory -C . -f PK-Upgrader.make config=$(PK_Upgrader_config)
+endif
+
+PK-CaptureTool: PK-SampleLib PK-AssetBakerLib
+ifneq (,$(PK_CaptureTool_config))
+	@echo "==== Building PK-CaptureTool ($(PK_CaptureTool_config)) ===="
+	@${MAKE} --no-print-directory -C . -f PK-CaptureTool.make config=$(PK_CaptureTool_config)
 endif
 
 PK-Sample_01_BasicStartup:
@@ -382,6 +396,7 @@ clean:
 	@${MAKE} --no-print-directory -C . -f PK-AssetBaker.make clean
 	@${MAKE} --no-print-directory -C . -f PK-UpgraderLib.make clean
 	@${MAKE} --no-print-directory -C . -f PK-Upgrader.make clean
+	@${MAKE} --no-print-directory -C . -f PK-CaptureTool.make clean
 	@${MAKE} --no-print-directory -C . -f PK-Sample_01_BasicStartup.make clean
 	@${MAKE} --no-print-directory -C . -f PK-Sample_02_BasicEvolve.make clean
 	@${MAKE} --no-print-directory -C . -f PK-Sample_03_EngineHooks.make clean
@@ -425,6 +440,7 @@ help:
 	@echo "   PK-AssetBaker"
 	@echo "   PK-UpgraderLib"
 	@echo "   PK-Upgrader"
+	@echo "   PK-CaptureTool"
 	@echo "   PK-Sample_01_BasicStartup"
 	@echo "   PK-Sample_02_BasicEvolve"
 	@echo "   PK-Sample_03_EngineHooks"

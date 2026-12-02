@@ -4,9 +4,8 @@
 //----------------------------------------------------------------------------
 
 #include "precompiled.h"
-#include "EditorManagedToNative.h"
 #include "ManagedToNative.h"
-#include "MeshBaking.h"
+#include "PKUnity_MeshBaking.h"
 
 #include <pk_geometrics/include/ge_mesh_kdtree.h>
 #include <pk_geometrics/include/ge_mesh_sampler_accel.h>
@@ -39,7 +38,7 @@ void	CMeshBaker::Clear()
 	m_SubMeshCount = 0;
 	m_CurrentSubmeshName.Clear();
 	m_CurrentSubmesh.Clear();
-	Mem::Reinit(m_Mesh);
+	m_Mesh = PK_NEW(CResourceMesh);
 	// Free all meshes data:
 	for (u32 i = 0; i < m_AllMeshesData.Count(); ++i)
 		m_AllMeshesData[i].Clean();
@@ -78,6 +77,19 @@ bool	CMeshBaker::NextSubmesh(const CString &name, int vertexAttributes)
 
 bool	CMeshBaker::AppendMeshToBake(SMeshDataToFill *meshToBake, const CFloat4x4 &meshTransform)
 {
+	if (!PK_VERIFY(meshToBake != null))
+		return false;
+
+	if (!PK_VERIFY(m_AllMeshesData.PushBack().Valid()))
+	{
+		Mem::Destruct(*meshToBake);
+		PK_FREE(meshToBake);
+		return false;
+	}
+	SSubMeshData	&submeshData = m_AllMeshesData.Last();
+
+	submeshData.m_MeshDataToFillBuffer = meshToBake;
+
 	if (m_Cache.m_VStream.VertexDeclaration().Empty())
 	{
 		CLog::Log(PK_ERROR, "[MeshBaker] You need to call NextSubmesh before AppendMeshToBake");
@@ -98,10 +110,6 @@ bool	CMeshBaker::AppendMeshToBake(SMeshDataToFill *meshToBake, const CFloat4x4 &
 		CLog::Log(PK_INFO, "Previously added mesh was skinned, cannot batch a skinned mesh and a static mesh in the same submesh...");
 		return false;
 	}
-	if (!PK_VERIFY(m_AllMeshesData.PushBack().Valid()))
-		return false;
-
-	SSubMeshData					&submeshData = m_AllMeshesData.Last();
 	TMemoryView<const u32>			indices = TMemoryView<const u32>(meshToBake->m_Indices, meshToBake->m_IdxCount);
 	TMemoryView<const CFloat3>		positions = TMemoryView<const CFloat3>(meshToBake->m_Positions, meshToBake->m_VtxCount);
 	TMemoryView<const CFloat3>		normals = TMemoryView<const CFloat3>(meshToBake->m_Normals, meshToBake->m_Normals != null ? meshToBake->m_VtxCount : 0);
@@ -113,7 +121,6 @@ bool	CMeshBaker::AppendMeshToBake(SMeshDataToFill *meshToBake, const CFloat4x4 &
 	TMemoryView<const float>		bonesWeights;
 	TMemoryView<const u16>			bonesIndices;
 
-	submeshData.m_MeshDataToFillBuffer = meshToBake;
 	if (meshToBake->m_VtxBonesIndices != null && meshToBake->m_VtxBonesWeights != null)
 	{
 		const u32 	totalBonesInfluences = meshToBake->m_VtxCount * 4;
@@ -237,6 +244,23 @@ bool	CMeshBaker::BakeToFile(const char *outputMeshPath)
 
 //----------------------------------------------------------------------------
 
+bool	CMeshBaker::Finalize(PResourceMesh &outMesh)
+{
+	if (!_AddSubmeshIFP())
+		return false;
+	if (m_Mesh == null || m_Mesh->BatchList().Empty())
+	{
+		CLog::Log(PK_ERROR, "[MeshBaker] Cannot finalize an empty mesh");
+		Clear();
+		return false;
+	}
+	outMesh = m_Mesh;
+	Clear();
+	return true;
+}
+
+//----------------------------------------------------------------------------
+
 bool	CMeshBaker::SavePkmm(const CString &pkmmPath)
 {
 	PK_ASSERT(CCurrentThread::IsMainThread());
@@ -248,13 +272,13 @@ bool	CMeshBaker::SavePkmm(const CString &pkmmPath)
 	writeSettings.m_Tangents = SVStreamCode::Type_F32;
 	writeSettings.m_Texcoords = SVStreamCode::Type_F32;
 
-	if (m_Mesh.BatchList().Empty())
+	if (m_Mesh == null || m_Mesh->BatchList().Empty())
 	{
 		CLog::Log(PK_ERROR, "[MeshBaker] Cannot save an empty mesh to pkmm file");
 		return false;
 	}
 	CMessageStream	outReport(true);	// true: auto-dump to CLog::Log()
-	if (!PK_VERIFY(m_Mesh.WriteToFile(File::DefaultFileSystem(), pkmmPath, outReport, &writeSettings)))
+	if (!PK_VERIFY(m_Mesh->WriteToFile(File::DefaultFileSystem(), pkmmPath, outReport, &writeSettings)))
 	{
 		CLog::Log(PK_ERROR, "[MeshBaker] save to \"%s\": FAILED to write mesh", pkmmPath.Data());
 		return false;
@@ -270,6 +294,16 @@ bool	CMeshBaker::_AddSubmeshIFP()
 	// Add the current submesh to the mesh resource IFP:
 	if (!m_CurrentSubmesh.Empty())
 	{
+		if (m_Mesh == null)
+		{
+			m_Mesh = PK_NEW(CResourceMesh);
+			if (!PK_VERIFY(m_Mesh != null))
+			{
+				CLog::Log(PK_ERROR, "[MeshBaker] Alloc mesh resource fail");
+				return false;
+			}
+		}
+
 		// Create a new mesh from the triangle batch
 		PMeshNew	mesh = PK_NEW(CMeshNew(m_CurrentSubmesh));
 		if (!PK_VERIFY(mesh != null))
@@ -307,7 +341,7 @@ bool	CMeshBaker::_AddSubmeshIFP()
 
 		if (m_SkinCache.Count() != 0)
 		{
-			if (!PK_VERIFY(m_Mesh.AddBatch(m_CurrentSubmeshName, mesh, &m_SkinCache).Valid()))
+			if (!PK_VERIFY(m_Mesh->AddBatch(m_CurrentSubmeshName, mesh, &m_SkinCache).Valid()))
 			{
 				CLog::Log(PK_ERROR, "[MeshBaker] AddBatch with skinning failed: cannot add submesh %s", m_CurrentSubmeshName.Data());
 				// Not fatal, do not return...
@@ -315,7 +349,7 @@ bool	CMeshBaker::_AddSubmeshIFP()
 		}
 		else
 		{
-			if (!PK_VERIFY(m_Mesh.AddBatch(m_CurrentSubmeshName, mesh).Valid()))
+			if (!PK_VERIFY(m_Mesh->AddBatch(m_CurrentSubmeshName, mesh).Valid()))
 			{
 				CLog::Log(PK_ERROR, "[MeshBaker] AddBatch failed: cannot add submesh %s", m_CurrentSubmeshName.Data());
 				// Not fatal, do not return...

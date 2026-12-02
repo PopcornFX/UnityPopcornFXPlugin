@@ -53,7 +53,7 @@ endef
 
 ifeq ($(config),debug_ios64)
 OBJDIR = ../intermediate/UnityStore/GM/ios64/Debug/PK-IntegrationUnity
-DEFINES += -D_DEBUG -DZ_PREFIX -DZ_HAVE_STDARG_H -DZ_HAVE_UNISTD_H -DPK_USE_RENDER_HELPERS=1 -DPK_BUILD_WITH_VULKAN_SUPPORT=0 -DPK_BUILD_WITH_D3D11_SUPPORT=0 -DPK_BUILD_WITH_D3D12_SUPPORT=0 -DPK_BUILD_WITH_GLES_SUPPORT=0 -DPK_BUILD_WITH_GLES3_SUPPORT=0 -DPK_BUILD_WITH_METAL_SUPPORT=1 -DPK_BUILD_WITH_GNM_SUPPORT=0 -DPK_BUILD_WITH_AGC_SUPPORT=0 -DPK_BUILD_WITH_GL_SUPPORT=0 -DPK_BUILD_WITH_NVN_SUPPORT=0 -DPK_PRINTF_TO_CLOG -DGLEW_STATIC -DGL_GLEXT_PROTOTYPES -DPK_UNITY_EDITOR=0
+DEFINES += -D_DEBUG -DZ_PREFIX -DZ_HAVE_STDARG_H -DZ_HAVE_UNISTD_H -DPK_USE_RENDER_HELPERS=1 -DPK_BUILD_WITH_VULKAN_SUPPORT=0 -DPK_BUILD_WITH_D3D11_SUPPORT=0 -DPK_BUILD_WITH_D3D12_SUPPORT=0 -DPK_HAS_GPU=0 -DPK_GPU_D3D12=0 -DPK_BUILD_WITH_GLES_SUPPORT=0 -DPK_BUILD_WITH_GLES3_SUPPORT=0 -DPK_BUILD_WITH_METAL_SUPPORT=1 -DPK_BUILD_WITH_GNM_SUPPORT=0 -DPK_BUILD_WITH_AGC_SUPPORT=0 -DPK_BUILD_WITH_GL_SUPPORT=0 -DPK_BUILD_WITH_NVN_SUPPORT=0 -DPK_PRINTF_TO_CLOG -DGLEW_STATIC -DGL_GLEXT_PROTOTYPES -DPK_UNITY_EDITOR=0
 ALL_CFLAGS += $(CFLAGS) $(ALL_CPPFLAGS) -arch arm64 -Wshadow -Wundef -ffast-math -fno-omit-frame-pointer -fno-strict-aliasing -g -pipe -isysroot `xcrun --sdk iphoneos --show-sdk-path` -Wall -Wextra -Winvalid-pch -Wno-pragma-pack -fno-finite-math-only -fsigned-zeros -mrecip=!sqrt -ggdb -fobjc-arc -miphoneos-version-min=8.0 -fembed-bitcode
 ALL_CXXFLAGS += $(CXXFLAGS) $(ALL_CPPFLAGS) -arch arm64 -Wshadow -Wundef -ffast-math -fno-omit-frame-pointer -fno-strict-aliasing -g -pipe -isysroot `xcrun --sdk iphoneos --show-sdk-path` -Wall -Wextra -std=gnu++0x -fno-rtti -Winvalid-pch -Wno-pragma-pack -fno-finite-math-only -fsigned-zeros -mrecip=!sqrt -ggdb -fobjc-arc -miphoneos-version-min=8.0 -fembed-bitcode
 LIBS += -lPK-RenderHelpers_d -lPK-Plugin_CompilerBackend_CPU_VM_d -lPK-ZLib_d -lPK-Plugin_CodecImage_PKM_d -lPK-ParticlesToolbox_d -lPK-Runtime_d
@@ -61,7 +61,7 @@ ALL_LDFLAGS += $(LDFLAGS) -L../../ExternalLibs/Runtime/bin/UnityStore/gmake_ios6
 
 else ifeq ($(config),release_ios64)
 OBJDIR = ../intermediate/UnityStore/GM/ios64/Release/PK-IntegrationUnity
-DEFINES += -DNDEBUG -DZ_PREFIX -DZ_HAVE_STDARG_H -DZ_HAVE_UNISTD_H -DPK_USE_RENDER_HELPERS=1 -DPK_BUILD_WITH_VULKAN_SUPPORT=0 -DPK_BUILD_WITH_D3D11_SUPPORT=0 -DPK_BUILD_WITH_D3D12_SUPPORT=0 -DPK_BUILD_WITH_GLES_SUPPORT=0 -DPK_BUILD_WITH_GLES3_SUPPORT=0 -DPK_BUILD_WITH_METAL_SUPPORT=1 -DPK_BUILD_WITH_GNM_SUPPORT=0 -DPK_BUILD_WITH_AGC_SUPPORT=0 -DPK_BUILD_WITH_GL_SUPPORT=0 -DPK_BUILD_WITH_NVN_SUPPORT=0 -DPK_PRINTF_TO_CLOG -DGLEW_STATIC -DGL_GLEXT_PROTOTYPES -DPK_UNITY_EDITOR=0
+DEFINES += -DNDEBUG -DZ_PREFIX -DZ_HAVE_STDARG_H -DZ_HAVE_UNISTD_H -DPK_USE_RENDER_HELPERS=1 -DPK_BUILD_WITH_VULKAN_SUPPORT=0 -DPK_BUILD_WITH_D3D11_SUPPORT=0 -DPK_BUILD_WITH_D3D12_SUPPORT=0 -DPK_HAS_GPU=0 -DPK_GPU_D3D12=0 -DPK_BUILD_WITH_GLES_SUPPORT=0 -DPK_BUILD_WITH_GLES3_SUPPORT=0 -DPK_BUILD_WITH_METAL_SUPPORT=1 -DPK_BUILD_WITH_GNM_SUPPORT=0 -DPK_BUILD_WITH_AGC_SUPPORT=0 -DPK_BUILD_WITH_GL_SUPPORT=0 -DPK_BUILD_WITH_NVN_SUPPORT=0 -DPK_PRINTF_TO_CLOG -DGLEW_STATIC -DGL_GLEXT_PROTOTYPES -DPK_UNITY_EDITOR=0
 ALL_CFLAGS += $(CFLAGS) $(ALL_CPPFLAGS) -arch arm64 -Wshadow -Wundef -ffast-math -fno-omit-frame-pointer -O3 -fno-strict-aliasing -g -pipe -isysroot `xcrun --sdk iphoneos --show-sdk-path` -Wall -Wextra -Winvalid-pch -Wno-pragma-pack -fno-finite-math-only -fsigned-zeros -mrecip=!sqrt -fobjc-arc -miphoneos-version-min=8.0 -fembed-bitcode
 ALL_CXXFLAGS += $(CXXFLAGS) $(ALL_CPPFLAGS) -arch arm64 -Wshadow -Wundef -ffast-math -fno-omit-frame-pointer -O3 -fno-strict-aliasing -g -pipe -isysroot `xcrun --sdk iphoneos --show-sdk-path` -Wall -Wextra -std=gnu++0x -fno-rtti -Winvalid-pch -Wno-pragma-pack -fno-finite-math-only -fsigned-zeros -mrecip=!sqrt -fobjc-arc -miphoneos-version-min=8.0 -fembed-bitcode
 LIBS += -lPK-RenderHelpers_r -lPK-Plugin_CompilerBackend_CPU_VM_r -lPK-ZLib_r -lPK-Plugin_CodecImage_PKM_r -lPK-ParticlesToolbox_r -lPK-Runtime_r
@@ -69,7 +69,7 @@ ALL_LDFLAGS += $(LDFLAGS) -L../../ExternalLibs/Runtime/bin/UnityStore/gmake_ios6
 
 else ifeq ($(config),retail_ios64)
 OBJDIR = ../intermediate/UnityStore/GM/ios64/Retail/PK-IntegrationUnity
-DEFINES += -DNDEBUG -DPK_RETAIL -DZ_PREFIX -DZ_HAVE_STDARG_H -DZ_HAVE_UNISTD_H -DPK_USE_RENDER_HELPERS=1 -DPK_BUILD_WITH_VULKAN_SUPPORT=0 -DPK_BUILD_WITH_D3D11_SUPPORT=0 -DPK_BUILD_WITH_D3D12_SUPPORT=0 -DPK_BUILD_WITH_GLES_SUPPORT=0 -DPK_BUILD_WITH_GLES3_SUPPORT=0 -DPK_BUILD_WITH_METAL_SUPPORT=1 -DPK_BUILD_WITH_GNM_SUPPORT=0 -DPK_BUILD_WITH_AGC_SUPPORT=0 -DPK_BUILD_WITH_GL_SUPPORT=0 -DPK_BUILD_WITH_NVN_SUPPORT=0 -DPK_PRINTF_TO_CLOG -DGLEW_STATIC -DGL_GLEXT_PROTOTYPES -DPK_UNITY_EDITOR=0
+DEFINES += -DNDEBUG -DPK_RETAIL -DZ_PREFIX -DZ_HAVE_STDARG_H -DZ_HAVE_UNISTD_H -DPK_USE_RENDER_HELPERS=1 -DPK_BUILD_WITH_VULKAN_SUPPORT=0 -DPK_BUILD_WITH_D3D11_SUPPORT=0 -DPK_BUILD_WITH_D3D12_SUPPORT=0 -DPK_HAS_GPU=0 -DPK_GPU_D3D12=0 -DPK_BUILD_WITH_GLES_SUPPORT=0 -DPK_BUILD_WITH_GLES3_SUPPORT=0 -DPK_BUILD_WITH_METAL_SUPPORT=1 -DPK_BUILD_WITH_GNM_SUPPORT=0 -DPK_BUILD_WITH_AGC_SUPPORT=0 -DPK_BUILD_WITH_GL_SUPPORT=0 -DPK_BUILD_WITH_NVN_SUPPORT=0 -DPK_PRINTF_TO_CLOG -DGLEW_STATIC -DGL_GLEXT_PROTOTYPES -DPK_UNITY_EDITOR=0
 ALL_CFLAGS += $(CFLAGS) $(ALL_CPPFLAGS) -arch arm64 -Wshadow -Wundef -ffast-math -fomit-frame-pointer -O3 -fno-strict-aliasing -pipe -isysroot `xcrun --sdk iphoneos --show-sdk-path` -Wall -Wextra -Winvalid-pch -Wno-pragma-pack -fno-finite-math-only -fsigned-zeros -mrecip=!sqrt -fobjc-arc -miphoneos-version-min=8.0 -fembed-bitcode
 ALL_CXXFLAGS += $(CXXFLAGS) $(ALL_CPPFLAGS) -arch arm64 -Wshadow -Wundef -ffast-math -fomit-frame-pointer -O3 -fno-strict-aliasing -pipe -isysroot `xcrun --sdk iphoneos --show-sdk-path` -Wall -Wextra -std=gnu++0x -fno-rtti -Winvalid-pch -Wno-pragma-pack -fno-finite-math-only -fsigned-zeros -mrecip=!sqrt -fobjc-arc -miphoneos-version-min=8.0 -fembed-bitcode
 LIBS += -lPK-RenderHelpers_s -lPK-Plugin_CompilerBackend_CPU_VM_s -lPK-ZLib_s -lPK-Plugin_CodecImage_PKM_s -lPK-ParticlesToolbox_s -lPK-Runtime_s
@@ -98,8 +98,10 @@ GENERATED += $(OBJDIR)/ILoopbackCapture.o
 GENERATED += $(OBJDIR)/ManagedToNative.o
 GENERATED += $(OBJDIR)/NativeToManaged.o
 GENERATED += $(OBJDIR)/PKUnity_CImageResourceManager.o
+GENERATED += $(OBJDIR)/PKUnity_CMeshResourceManager.o
 GENERATED += $(OBJDIR)/PKUnity_FileSystemController.o
 GENERATED += $(OBJDIR)/PKUnity_Log.o
+GENERATED += $(OBJDIR)/PKUnity_MeshBaking.o
 GENERATED += $(OBJDIR)/PKUnity_Plugins.o
 GENERATED += $(OBJDIR)/PKUnity_Profiler.o
 GENERATED += $(OBJDIR)/PKUnity_Scene.o
@@ -113,13 +115,16 @@ GENERATED += $(OBJDIR)/RenderAPI_VulkanData.o
 GENERATED += $(OBJDIR)/RuntimeManager.o
 GENERATED += $(OBJDIR)/UnityBatchDrawer_Billboard.o
 GENERATED += $(OBJDIR)/UnityBatchDrawer_Billboard_GPU.o
+GENERATED += $(OBJDIR)/UnityBatchDrawer_Billboard_GPUStorage.o
 GENERATED += $(OBJDIR)/UnityBatchDrawer_Decal.o
 GENERATED += $(OBJDIR)/UnityBatchDrawer_Helper.o
 GENERATED += $(OBJDIR)/UnityBatchDrawer_Light.o
 GENERATED += $(OBJDIR)/UnityBatchDrawer_Mesh.o
+GENERATED += $(OBJDIR)/UnityBatchDrawer_Mesh_GPUStorage.o
 GENERATED += $(OBJDIR)/UnityBatchDrawer_Ribbon.o
 GENERATED += $(OBJDIR)/UnityBatchDrawer_Sound.o
 GENERATED += $(OBJDIR)/UnityBatchDrawer_Triangle.o
+GENERATED += $(OBJDIR)/UnityGPUStorageBatch.o
 GENERATED += $(OBJDIR)/UnityRendererCache.o
 GENERATED += $(OBJDIR)/precompiled.o
 OBJECTS += $(OBJDIR)/FrameCollectorUnityTypes.o
@@ -129,8 +134,10 @@ OBJECTS += $(OBJDIR)/ILoopbackCapture.o
 OBJECTS += $(OBJDIR)/ManagedToNative.o
 OBJECTS += $(OBJDIR)/NativeToManaged.o
 OBJECTS += $(OBJDIR)/PKUnity_CImageResourceManager.o
+OBJECTS += $(OBJDIR)/PKUnity_CMeshResourceManager.o
 OBJECTS += $(OBJDIR)/PKUnity_FileSystemController.o
 OBJECTS += $(OBJDIR)/PKUnity_Log.o
+OBJECTS += $(OBJDIR)/PKUnity_MeshBaking.o
 OBJECTS += $(OBJDIR)/PKUnity_Plugins.o
 OBJECTS += $(OBJDIR)/PKUnity_Profiler.o
 OBJECTS += $(OBJDIR)/PKUnity_Scene.o
@@ -144,13 +151,16 @@ OBJECTS += $(OBJDIR)/RenderAPI_VulkanData.o
 OBJECTS += $(OBJDIR)/RuntimeManager.o
 OBJECTS += $(OBJDIR)/UnityBatchDrawer_Billboard.o
 OBJECTS += $(OBJDIR)/UnityBatchDrawer_Billboard_GPU.o
+OBJECTS += $(OBJDIR)/UnityBatchDrawer_Billboard_GPUStorage.o
 OBJECTS += $(OBJDIR)/UnityBatchDrawer_Decal.o
 OBJECTS += $(OBJDIR)/UnityBatchDrawer_Helper.o
 OBJECTS += $(OBJDIR)/UnityBatchDrawer_Light.o
 OBJECTS += $(OBJDIR)/UnityBatchDrawer_Mesh.o
+OBJECTS += $(OBJDIR)/UnityBatchDrawer_Mesh_GPUStorage.o
 OBJECTS += $(OBJDIR)/UnityBatchDrawer_Ribbon.o
 OBJECTS += $(OBJDIR)/UnityBatchDrawer_Sound.o
 OBJECTS += $(OBJDIR)/UnityBatchDrawer_Triangle.o
+OBJECTS += $(OBJDIR)/UnityGPUStorageBatch.o
 OBJECTS += $(OBJDIR)/UnityRendererCache.o
 OBJECTS += $(OBJDIR)/precompiled.o
 
@@ -249,10 +259,16 @@ $(OBJDIR)/NativeToManaged.o: ../../Native/NativeToManaged.cpp
 $(OBJDIR)/PKUnity_CImageResourceManager.o: ../../Native/PKUnity_CImageResourceManager.cpp
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
+$(OBJDIR)/PKUnity_CMeshResourceManager.o: ../../Native/PKUnity_CMeshResourceManager.cpp
+	@echo "$(notdir $<)"
+	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
 $(OBJDIR)/PKUnity_FileSystemController.o: ../../Native/PKUnity_FileSystemController.cpp
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
 $(OBJDIR)/PKUnity_Log.o: ../../Native/PKUnity_Log.cpp
+	@echo "$(notdir $<)"
+	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
+$(OBJDIR)/PKUnity_MeshBaking.o: ../../Native/PKUnity_MeshBaking.cpp
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
 $(OBJDIR)/PKUnity_Plugins.o: ../../Native/PKUnity_Plugins.cpp
@@ -279,6 +295,9 @@ $(OBJDIR)/UnityBatchDrawer_Billboard.o: ../../Native/RenderingIntegration/UnityB
 $(OBJDIR)/UnityBatchDrawer_Billboard_GPU.o: ../../Native/RenderingIntegration/UnityBatchDrawer_Billboard_GPU.cpp
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
+$(OBJDIR)/UnityBatchDrawer_Billboard_GPUStorage.o: ../../Native/RenderingIntegration/UnityBatchDrawer_Billboard_GPUStorage.cpp
+	@echo "$(notdir $<)"
+	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
 $(OBJDIR)/UnityBatchDrawer_Decal.o: ../../Native/RenderingIntegration/UnityBatchDrawer_Decal.cpp
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
@@ -291,6 +310,9 @@ $(OBJDIR)/UnityBatchDrawer_Light.o: ../../Native/RenderingIntegration/UnityBatch
 $(OBJDIR)/UnityBatchDrawer_Mesh.o: ../../Native/RenderingIntegration/UnityBatchDrawer_Mesh.cpp
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
+$(OBJDIR)/UnityBatchDrawer_Mesh_GPUStorage.o: ../../Native/RenderingIntegration/UnityBatchDrawer_Mesh_GPUStorage.cpp
+	@echo "$(notdir $<)"
+	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
 $(OBJDIR)/UnityBatchDrawer_Ribbon.o: ../../Native/RenderingIntegration/UnityBatchDrawer_Ribbon.cpp
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
@@ -298,6 +320,9 @@ $(OBJDIR)/UnityBatchDrawer_Sound.o: ../../Native/RenderingIntegration/UnityBatch
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
 $(OBJDIR)/UnityBatchDrawer_Triangle.o: ../../Native/RenderingIntegration/UnityBatchDrawer_Triangle.cpp
+	@echo "$(notdir $<)"
+	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
+$(OBJDIR)/UnityGPUStorageBatch.o: ../../Native/RenderingIntegration/UnityGPUStorageBatch.cpp
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
 $(OBJDIR)/UnityRendererCache.o: ../../Native/RenderingIntegration/UnityRendererCache.cpp

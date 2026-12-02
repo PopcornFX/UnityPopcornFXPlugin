@@ -35,7 +35,7 @@ float4	frag(SVertexOutput i) : SV_Target
 		float		cosR = cos(-i.TransformUVs_Rotate.x);
 		float2x2	UVRotation = float2x2(cosR, sinR, -sinR, cosR);
 		float2		UVScale = i.TransformUVs_ScaleAndOffset.xy;
-		float2		UVOffset = i.TransformUVs_ScaleAndOffset.zw;
+		float2		UVOffset = i.TransformUVs_ScaleAndOffset.zw + UVScale * _TransformUVs_RotationCenter;
 		float4		rect0 = float4(1.0f, 1.0f, 0.0f, 0.0f);
 
 		#	if	defined(PK_HAS_ATLAS)
@@ -48,12 +48,12 @@ float4	frag(SVertexOutput i) : SV_Target
 				float4	rect1 = asfloat(_Atlas.Load4((idB + 1) * 4 * 4));
 				uv1 = ((uv1 - rect1.zw) / rect1.xy); // normalize (if atlas)
 
-				uv1 = transformUV(uv1, UVScale, UVRotation, UVOffset); // scale then rotate then translate UV
+				uv1 = transformUV(uv1 - _TransformUVs_RotationCenter, UVScale, UVRotation, UVOffset); // scale then rotate then translate UV
 				uv1 = frac(uv1) * rect1.xy + rect1.zw; // undo normalize
 			#endif
 		#	endif
 		uv = ((uv - rect0.zw) / rect0.xy); // normalize (if atlas)
-		uv = transformUV(uv, UVScale, UVRotation, UVOffset); // scale then rotate then translate UV
+		uv = transformUV(uv - _TransformUVs_RotationCenter, UVScale, UVRotation, UVOffset); // scale then rotate then translate UV
 		// For clean derivatives:
 		float2	_uv = uv * rect0.xy + rect0.zw;
 		float2	dUVdx = ddx(_uv);
@@ -130,7 +130,11 @@ float4	frag(SVertexOutput i) : SV_Target
 				distoScreenUV.y = 1 - distoScreenUV.y;
 			#endif
 			distoScreenUV = UnityStereoTransformScreenSpaceTex(distoScreenUV);
-			diffuse.rgb = SAMPLE_TEXTURE2D_X(_CameraOpaqueTexture, sampler_CameraOpaqueTexture, distoScreenUV).rgb;
+			#if	PK_URP_DISTORTION_AFTER_TRANSPARENTS
+				diffuse.rgb = SAMPLE_TEXTURE2D_X(_PKFxDistortionSceneColor, sampler_PKFxDistortionSceneColor, distoScreenUV).rgb;
+			#else
+				diffuse.rgb = SAMPLE_TEXTURE2D_X(_CameraOpaqueTexture, sampler_CameraOpaqueTexture, distoScreenUV).rgb;
+			#endif
 		#else			// Deferred
 
 			float2 distoScreenUV = screenUV + diffuse.xy;

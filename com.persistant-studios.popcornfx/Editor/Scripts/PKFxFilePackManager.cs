@@ -23,12 +23,6 @@ namespace PopcornFX
 			EditorApplication.update += Update;
 #if UNITY_2018_1_OR_NEWER
 			EditorApplication.quitting += Quit;
-		
-			if (PlayerSettings.allowUnsafeCode == false)
-			{
-				Debug.LogWarning("[PopcornFX] PopcornFX plugin rely on unsafe code to be activated. We took the permission to allow it. To revert, change your player settings.");
-				PlayerSettings.allowUnsafeCode = true;
-			}
 #endif
 		}
 
@@ -42,15 +36,7 @@ namespace PopcornFX
 				PKFxManager.StartupPopcornFileWatcher(PKFxSettings.EnableEffectHotreload);
 				m_DllLoaded = true;
 
-				if (!Directory.Exists("Assets" + PKFxSettings.UnityPackFxPath))
-				{
-					string DirName = PKFxSettings.UnityPackFxPath;
-					if (DirName.StartsWith("/"))
-						DirName = DirName.Substring(1);
-					if (DirName.EndsWith("/"))
-						DirName = DirName.Substring(DirName.Length - 1, 1);
-					AssetDatabase.CreateFolder("Assets", DirName);
-				}
+				PKFxEditorFolderUtils.EnsureFolder(PKFxSettings.UnityPackFxRoot);
 
 				return true;
 			}

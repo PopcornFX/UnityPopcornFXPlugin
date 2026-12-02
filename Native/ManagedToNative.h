@@ -30,6 +30,7 @@ extern "C"
 		ManagedBool				m_EnableRaycastForCollisions;
 		ManagedBool				m_DisableDynamicEffectBounds;
 		ManagedBool				m_EnableGPUBillboarding;
+		ManagedBool				m_EnableGPUSimulation;
 
 		ManagedBool				m_EnableLocalizedPages;
 		ManagedBool				m_EnableLocalizedByDefault;
@@ -77,6 +78,7 @@ extern "C"
 			settings += "[PKFX Unity Settings] EnableRaycastForCollisions: ......... %s\r\n";
 			settings += "[PKFX Unity Settings] DisableDynamicEffectBounds: ......... %s\r\n";
 			settings += "[PKFX Unity Settings] EnableGPUBillboard: ................. %s\r\n";
+			settings += "[PKFX Unity Settings] EnableGPUSimulation: ................ %s\r\n";
 			settings += "[PKFX Unity Settings] SingleThreadedExecution: ............ %s\r\n";
 			settings += "[PKFX Unity Settings] OverrideThreadPool: ................. %s\r\n";
 			settings += "[PKFX Unity Settings] LocalizedPages: ..................... %s, %s\r\n";
@@ -95,6 +97,7 @@ extern "C"
 					, MANAGED_BOOL_2_STR(m_EnableRaycastForCollisions)
 					, MANAGED_BOOL_2_STR(m_DisableDynamicEffectBounds)
 					, MANAGED_BOOL_2_STR(m_EnableGPUBillboarding)
+					, MANAGED_BOOL_2_STR(m_EnableGPUSimulation)
 					, MANAGED_BOOL_2_STR(m_SingleThreadedExecution)
 					, MANAGED_BOOL_2_STR(m_OverrideThreadPool)
 					, MANAGED_BOOL_2_STR(m_EnableLocalizedPages), MANAGED_BOOL_2_STR(m_EnableLocalizedByDefault)
@@ -111,6 +114,7 @@ extern "C"
 					, MANAGED_BOOL_2_STR(m_EnableRaycastForCollisions)
 					, MANAGED_BOOL_2_STR(m_DisableDynamicEffectBounds)
 					, MANAGED_BOOL_2_STR(m_EnableGPUBillboarding)
+					, MANAGED_BOOL_2_STR(m_EnableGPUSimulation)
 					, MANAGED_BOOL_2_STR(m_SingleThreadedExecution)
 					, MANAGED_BOOL_2_STR(m_OverrideThreadPool)
 					, MANAGED_BOOL_2_STR(m_EnableLocalizedPages), MANAGED_BOOL_2_STR(m_EnableLocalizedByDefault)
@@ -370,6 +374,9 @@ extern "C"
 	// Update and rendering:
 	MANAGED_TO_POPCORN_CONVENTION void								SetMaxCameraCount(int number);
 	MANAGED_TO_POPCORN_CONVENTION void								SetCurrentQualityLevel(const char *qualityLvl);
+	// Managed side is about to release the ComputeBuffers backing this GPU-storage renderer: make
+	// the render thread stop issuing copies against them before it does.
+	MANAGED_TO_POPCORN_CONVENTION void								InvalidateGPUStorageBuffers(int rendererGUID);
 	MANAGED_TO_POPCORN_CONVENTION void								UpdateCamDesc(int camID, const SCamDesc *desc, ManagedBool update); // Update camera
 	MANAGED_TO_POPCORN_CONVENTION void								UpdateParticles(float dt); // Update evolve
 	void UNITY_INTERFACE_EXPORT UNITY_INTERFACE_API					OnRenderEvent(int eventID); // Render function
@@ -443,6 +450,14 @@ extern "C"
 	MANAGED_TO_POPCORN_CONVENTION ManagedBool						CanSkipUpdate();
 
 	MANAGED_TO_POPCORN_CONVENTION void								SetQualityLevelSettings(const char **qualityLevelNames, int qualityLevelCount, int current, bool updateCookery);
+
+	MANAGED_TO_POPCORN_CONVENTION SMeshDataToFill					*MeshResourceDataToFill(int vtxCount, int idxCount, int meshVertexAttributes);
+	MANAGED_TO_POPCORN_CONVENTION void								MeshResourceReleaseDataToFill(SMeshDataToFill *mesh);
+	MANAGED_TO_POPCORN_CONVENTION ManagedBool						MeshResourceNextSubmesh(const char *name, int meshVertexAttributes);
+	MANAGED_TO_POPCORN_CONVENTION ManagedBool						MeshResourceAppendMesh(SMeshDataToFill *mesh, CFloat4x4 transform);
+	MANAGED_TO_POPCORN_CONVENTION ManagedBool						MeshResourceCommit(const char *virtualPath);
+	MANAGED_TO_POPCORN_CONVENTION void								MeshResourceAbort();
+	MANAGED_TO_POPCORN_CONVENTION void								MeshResourceClearAll();
 
 #if		defined(PK_COMPILER_CLANG) || defined(PK_COMPILER_GCC)
 #	pragma GCC visibility pop

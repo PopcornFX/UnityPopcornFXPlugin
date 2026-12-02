@@ -29,6 +29,7 @@ class CEffectBrowser : public CRefCountedObject
 	bool									m_Initialized = false;
 
 	TArray<u32>								m_RendererUIDs;
+	TArray<bool>							m_RendererGPUStorage;
 	TArray<u32>								m_DependenciesUIDs;
 	u32										m_UniqueRendererCount;
 	s32										m_CurrentQualityLevel = -1;

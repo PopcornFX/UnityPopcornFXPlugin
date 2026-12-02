@@ -20,11 +20,12 @@ namespace PopcornFX
 
 		public bool[]					m_RenderTypes;
 		public bool[]					m_BlendMode;
-        public bool                     m_IsLegacy;
+        public bool						m_IsLegacy;
 		[FormerlySerializedAs("m_ShaderMask")]
 		public EShaderVariationFlags	m_SupportedShaderMask = 0;
 		public EShaderVariationFlags	m_MandatoryShaderMask = 0;
 		public EBillboardLocation		m_BillboardingLocation = EBillboardLocation.CPU;
+		public EParticleStorage			m_StorageLocation = EParticleStorage.CPU;
 
 		public PKFxRenderFeatureBinding()
 		{
@@ -66,10 +67,18 @@ namespace PopcornFX
 
 			if (!m_RenderTypes[(int)desc.m_Type])
 				return false;
-			if (desc.m_Type == ERendererType.Billboard &&
-				(PKFxSettings.UseGPUBillboarding && m_BillboardingLocation == EBillboardLocation.CPU ||
-				!PKFxSettings.UseGPUBillboarding && m_BillboardingLocation == EBillboardLocation.GPU))
-				return false;
+			if (desc.m_Type == ERendererType.Billboard || desc.m_Type == ERendererType.Mesh)
+			{
+				if (desc.m_GPUStorage != (m_StorageLocation == EParticleStorage.GPU))
+					return false;
+			}
+			if (desc.m_Type == ERendererType.Billboard)
+			{
+				if (!desc.m_GPUStorage &&
+					(PKFxSettings.UseGPUBillboarding && m_BillboardingLocation == EBillboardLocation.CPU ||
+					!PKFxSettings.UseGPUBillboarding && m_BillboardingLocation == EBillboardLocation.GPU))
+					return false;
+			}
 			if (!m_BlendMode[(int)desc.m_BlendMode])
 				return false;
 

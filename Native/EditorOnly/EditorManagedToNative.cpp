@@ -10,7 +10,7 @@
 #include "RuntimeManager.h"
 #include "EditorManager.h"
 #include "AssetBaker.h"
-#include "MeshBaking.h"
+#include "PKUnity_MeshBaking.h"
 #include "FileWatcher.h"
 #include "PKUnity_FileSystemController.h"
 #include "FxEffect.h"

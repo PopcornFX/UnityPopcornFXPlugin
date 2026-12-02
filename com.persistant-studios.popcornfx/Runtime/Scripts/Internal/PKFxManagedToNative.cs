@@ -68,6 +68,7 @@ namespace PopcornFX
 		public bool m_EnableRaycastForCollisions;
 		public bool m_DisableDynamicEffectBounds;
 		public bool m_EnableGPUBillboarding;
+		public bool m_EnableGPUSimulation;
 
 		public bool m_EnableLocalizedPages;
 		public bool m_EnableLocalizedByDefault;
@@ -238,6 +239,9 @@ namespace PopcornFX
 		public static extern int GetStackLogNumber();
 		[DllImport(kPopcornPluginName, CallingConvention = kCallingConvention)]
 		public static extern void SetMaxCameraCount(int number);
+
+		[DllImport(kPopcornPluginName, CallingConvention = kCallingConvention)]
+		public static extern void InvalidateGPUStorageBuffers(int rendererGUID);
 		[DllImport(kPopcornPluginName, CallingConvention = kCallingConvention)]
 		public static extern void SetCurrentQualityLevel(string currentQualityLevel);
 		[DllImport(kPopcornPluginName, CallingConvention = kCallingConvention)]
@@ -404,8 +408,25 @@ namespace PopcornFX
 #endif
 		//----------------------------------------------------------------------------
 
+		[DllImport(kPopcornPluginName, CallingConvention = kCallingConvention)]
+		public static extern IntPtr MeshResourceDataToFill(int vtxCount, int idxCount, int meshVertexAttributes);
+		[DllImport(kPopcornPluginName, CallingConvention = kCallingConvention)]
+		public static extern void MeshResourceReleaseDataToFill(IntPtr mesh);
+		[DllImport(kPopcornPluginName, CallingConvention = kCallingConvention)]
+		public static extern bool MeshResourceNextSubmesh(string submeshName, int meshVertexAttributes);
+		[DllImport(kPopcornPluginName, CallingConvention = kCallingConvention)]
+		public static extern bool MeshResourceAppendMesh(IntPtr mesh, Matrix4x4 transform);
+		[DllImport(kPopcornPluginName, CallingConvention = kCallingConvention)]
+		public static extern bool MeshResourceCommit(string virtualPath);
+		[DllImport(kPopcornPluginName, CallingConvention = kCallingConvention)]
+		public static extern void MeshResourceAbort();
+		[DllImport(kPopcornPluginName, CallingConvention = kCallingConvention)]
+		public static extern void MeshResourceClearAll();
+
+		//----------------------------------------------------------------------------
+
 		private const string	m_UnityVersion = "Unity 2019.4 and up";
-		public const string m_PluginVersion = "2.25.4 for " + m_UnityVersion;
+		public const string m_PluginVersion = "2.26.0 for " + m_UnityVersion;
 		public static string	m_CurrentVersionString = "";
 		public static bool		m_IsStarted = false;
 		public static string	m_DistortionLayer = "PopcornFX_Disto";
@@ -602,8 +623,11 @@ namespace PopcornFX
 			SetDelegateOnAudioWaveformData(delegateHandler.DelegateToFunctionPointer(new AudioCallback(OnAudioWaveformData)));
 			SetDelegateOnAudioSpectrumData(delegateHandler.DelegateToFunctionPointer(new AudioCallback(OnAudioSpectrumData)));
 			SetDelegateOnSetupNewBillboardRenderer(delegateHandler.DelegateToFunctionPointer(new RendererSetupCallback(OnNewBillboardRendererSetup)));
+			SetDelegateOnSetupNewBillboardRendererGPU(delegateHandler.DelegateToFunctionPointer(new RendererSetupCallback(OnNewBillboardRendererGPUSetup)));
+			SetDelegateOnConfigureGPUStorageBuffers(delegateHandler.DelegateToFunctionPointer(new GPUStorageBuffersConfigureCallback(OnConfigureGPUStorageBuffers)));
 			SetDelegateOnSetupNewRibbonRenderer(delegateHandler.DelegateToFunctionPointer(new RendererSetupCallback(OnNewRibbonRendererSetup)));
 			SetDelegateOnSetupNewMeshRenderer(delegateHandler.DelegateToFunctionPointer(new RendererSetupCallback(OnNewMeshRendererSetup)));
+			SetDelegateOnSetupNewMeshRendererGPU(delegateHandler.DelegateToFunctionPointer(new RendererSetupCallback(OnNewMeshRendererGPUSetup)));
 			SetDelegateOnSetupNewDecalRenderer(delegateHandler.DelegateToFunctionPointer(new RendererSetupCallback(OnNewDecalRendererSetup)));
 			SetDelegateOnSetupNewTriangleRenderer(delegateHandler.DelegateToFunctionPointer(new RendererSetupCallback(OnNewTriangleRendererSetup)));
 			SetDelegateOnResizeRenderer(delegateHandler.DelegateToFunctionPointer(new RendererResizeCallback(OnRendererResize)));
@@ -686,6 +710,112 @@ namespace PopcornFX
 
 		//----------------------------------------------------------------------------
 
+		private static readonly HashSet<string>	m_RegisteredMeshes = new HashSet<string>();
+
+		private static void RegisterMeshDependency(PKFxEffectAsset.DependencyDesc depDesc)
+		{
+			if (depDesc.m_Object == null || !m_RegisteredMeshes.Add(depDesc.m_Path))
+				return;
+
+			List<Mesh>	meshes = new List<Mesh>();
+			List<Matrix4x4>	transforms = new List<Matrix4x4>();
+
+			GameObject	go = depDesc.m_Object as GameObject;
+			Mesh		asMesh = depDesc.m_Object as Mesh;
+
+			if (asMesh != null)
+			{
+				meshes.Add(asMesh);
+				transforms.Add(Matrix4x4.identity);
+			}
+			else if (go != null)
+			{
+				foreach (MeshFilter filter in go.GetComponentsInChildren<MeshFilter>(true))
+				{
+					if (filter.sharedMesh == null)
+						continue;
+					meshes.Add(filter.sharedMesh);
+					transforms.Add(filter.transform.localToWorldMatrix);
+				}
+				foreach (SkinnedMeshRenderer skinned in go.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+				{
+					if (skinned.sharedMesh == null)
+						continue;
+					// No transform for skinned meshes: the bones already place the vertices.
+					meshes.Add(skinned.sharedMesh);
+					transforms.Add(Matrix4x4.identity);
+				}
+			}
+
+			if (meshes.Count == 0)
+			{
+				m_RegisteredMeshes.Remove(depDesc.m_Path);
+				return;
+			}
+
+			for (int i = 0; i < meshes.Count; ++i)
+			{
+				if (!AppendMeshToResource(meshes[i], transforms[i], meshes[i].name))
+				{
+					Debug.LogWarning("[PopcornFX] Could not convert mesh \"" + depDesc.m_Path + "\" for the runtime; a GPU-simulated layer using it will not render.");
+					MeshResourceAbort();
+					m_RegisteredMeshes.Remove(depDesc.m_Path);
+					return;
+				}
+			}
+			if (!MeshResourceCommit(depDesc.m_Path))
+			{
+				MeshResourceAbort();
+				m_RegisteredMeshes.Remove(depDesc.m_Path);
+			}
+		}
+
+		//----------------------------------------------------------------------------
+
+		private static bool AppendMeshToResource(Mesh mesh, Matrix4x4 localToWorld, string submeshName)
+		{
+			if (mesh.subMeshCount <= 0)
+				return false;
+			if (!mesh.isReadable)
+			{
+				Debug.LogWarning("[PopcornFX] Mesh \"" + mesh.name + "\" is not readable; enable Read/Write on its import settings for GPU simulation to use it.");
+				return false;
+			}
+
+			int	vertexCount = mesh.vertexCount;
+			int	indexCount = mesh.triangles.Length;
+			int	vertexAttribs = 0;
+
+			vertexAttribs |= (mesh.normals.Length == vertexCount ? (1 << (int)EMeshVertexAttributes.Attrib_Normal) : 0);
+			vertexAttribs |= (mesh.tangents.Length == vertexCount ? (1 << (int)EMeshVertexAttributes.Attrib_Tangent) : 0);
+			vertexAttribs |= (mesh.colors.Length == vertexCount ? (1 << (int)EMeshVertexAttributes.Attrib_Color) : 0);
+			vertexAttribs |= (mesh.uv.Length == vertexCount ? (1 << (int)EMeshVertexAttributes.Attrib_Texcoord) : 0);
+			vertexAttribs |= (mesh.boneWeights.Length == vertexCount ? (1 << (int)EMeshVertexAttributes.Attrib_BonesIndicesAndWeights) : 0);
+
+			if (!MeshResourceNextSubmesh(submeshName, vertexAttribs))
+				return false;
+
+			IntPtr	toFill = MeshResourceDataToFill(vertexCount, indexCount, vertexAttribs);
+			if (toFill == IntPtr.Zero)
+				return false;
+			if (!FillUnityMeshData(toFill, mesh))
+			{
+				MeshResourceReleaseDataToFill(toFill);
+				return false;
+			}
+			return MeshResourceAppendMesh(toFill, localToWorld);
+		}
+
+		//----------------------------------------------------------------------------
+
+		public static void ClearRegisteredMeshes()
+		{
+			m_RegisteredMeshes.Clear();
+			MeshResourceClearAll();
+		}
+
+		//----------------------------------------------------------------------------
+
 		private static PKFxObjectID _ObjectID(UnityEngine.Object obj)
 		{
 #if UNITY_6000_4_OR_NEWER
@@ -712,6 +842,10 @@ namespace PopcornFX
 					}
 
 				}
+				const int meshUsage = (int)EUseInfoFlag.IsMeshRenderer | (int)EUseInfoFlag.IsMeshSampler;
+				if ((depDesc.m_UsageFlags & meshUsage) != 0)
+					RegisterMeshDependency(depDesc);
+
 				PKFxAsset depAsset = depDesc.m_Object as PKFxAsset;
 				PKFxEffectAsset depFx = depDesc.m_Object as PKFxEffectAsset;
 				Texture2D depTex = depDesc.m_Object as Texture2D;
@@ -920,6 +1054,97 @@ namespace PopcornFX
 			catch (Exception e)
 			{
 				Debug.LogError("PopcornFX: SetupRenderingObject exception:" + e.Message);
+				return -1;
+			}
+			m_CurrentRenderersGUID++;
+			return newId;
+		}
+
+		//----------------------------------------------------------------------------
+
+		private static bool _BatchCastsShadows(SBatchDesc batchDesc)
+		{
+			return batchDesc.m_LitFeature != null && batchDesc.m_LitFeature.m_Activated && batchDesc.m_LitFeature.m_CastShadows;
+		}
+
+		//----------------------------------------------------------------------------
+
+		public static int SetupGPUStorageRenderingObject(GameObject renderingObject,
+														SBatchDesc batchDesc,
+														Material mat)
+		{
+			int newId = -1;
+			try
+			{
+				newId = m_CurrentRenderersGUID;
+
+				renderingObject.name += " " + newId;
+
+				var meshDesc = new SMeshDesc(mat, batchDesc, renderingObject);
+
+				// Stays inactive until native reports the medium active through OnSetRendererActive.
+				renderingObject.SetActive(false);
+
+				meshDesc.m_ProceduralGPU = renderingObject.AddComponent<PKFxProceduralRendererGPU>();
+				meshDesc.m_ProceduralGPU.Init(newId, mat, (int)batchDesc.m_BillboardMode, _BatchCastsShadows(batchDesc));
+
+				PKFxSettings.MaterialFactory.SetupRenderer(batchDesc, renderingObject, null);
+
+				m_Renderers.Add(meshDesc);
+			}
+			catch (Exception e)
+			{
+				Debug.LogError("PopcornFX: SetupGPUStorageRenderingObject exception:" + e.Message);
+				return -1;
+			}
+			m_CurrentRenderersGUID++;
+			return newId;
+		}
+
+		//----------------------------------------------------------------------------
+		public static int SetupGPUStorageMeshRenderingObject(GameObject renderingObject,
+															 SBatchDesc batchDesc,
+															 Material mat)
+		{
+			int newId = -1;
+			try
+			{
+				newId = m_CurrentRenderersGUID;
+
+				renderingObject.name += " " + newId;
+
+				var meshDesc = new SMeshDesc(mat, batchDesc, renderingObject);
+
+				// Stays inactive until native reports the medium active through OnSetRendererActive.
+				renderingObject.SetActive(false);
+
+				var meshResolver = renderingObject.AddComponent<PKFxMeshInstancesRenderer>();
+				meshResolver.m_Material = mat;
+				PKFxSettings.MaterialFactory.SetupMeshRenderer(batchDesc, renderingObject, meshResolver);
+
+				if (meshResolver.Meshes == null || meshResolver.Meshes.Length == 0)
+				{
+					Debug.LogError("PopcornFX: SetupGPUStorageMeshRenderingObject: no mesh resolved for " + batchDesc.m_MeshAsset);
+					return -1;
+				}
+
+				meshDesc.m_ProceduralMeshGPU = renderingObject.AddComponent<PKFxProceduralMeshRendererGPU>();
+				meshDesc.m_ProceduralMeshGPU.Init(newId, mat, meshResolver.Meshes, _BatchCastsShadows(batchDesc));
+
+				// For the rendering-layer assignment: there is no MeshRenderer to configure here.
+				PKFxSettings.MaterialFactory.SetupRenderer(batchDesc, renderingObject, null);
+
+				// Renderers are also created outside play mode (scene-view preview), where Destroy throws.
+				if (Application.isPlaying)
+					UnityEngine.Object.Destroy(meshResolver);
+				else
+					UnityEngine.Object.DestroyImmediate(meshResolver);
+
+				m_Renderers.Add(meshDesc);
+			}
+			catch (Exception e)
+			{
+				Debug.LogError("PopcornFX: SetupGPUStorageMeshRenderingObject exception:" + e.Message);
 				return -1;
 			}
 			m_CurrentRenderersGUID++;

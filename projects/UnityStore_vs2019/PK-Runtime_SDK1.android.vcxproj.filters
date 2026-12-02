@@ -1230,9 +1230,6 @@
     <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\ps_scene.h">
       <Filter>Particles\Headers</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\ps_scripts_gpu.h">
-      <Filter>Particles\Headers</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\ps_simcache.h">
       <Filter>Particles\Headers</Filter>
     </ClInclude>

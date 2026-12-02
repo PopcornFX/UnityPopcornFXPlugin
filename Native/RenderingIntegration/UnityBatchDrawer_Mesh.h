@@ -38,12 +38,15 @@ private:
 	void				_HideUnityRenderers();
 	void				_ClearBuffers();
 	void				_UpdateThread_ResizeUnityMeshInstanceCount(const PopcornFX::SRendererBatchDrawPass &drawPasss, IRenderAPIData *renderApiData);
+	void				_UpdateThread_SetUnityMeshBounds(const PopcornFX::SRendererBatchDrawPass &drawPass);
 	bool				_RenderThread_SetupBuffersMeshes(const SGeneratedInputs &toMap);
 
 private:
 	TArray<SUnityMeshInfoPerView>	m_UnityMeshInfoPerViews;
 	CParticleMaterialDescMesh		m_MaterialDescMesh;
 	SUnityMeshInfo					m_UnityMeshInfo;
+
+	CAABB							m_BBox;
 
 	// --------------------------------------
 	// Current exact vertex and index count:
@@ -53,6 +56,7 @@ private:
 
 	// Can we fill the buffer?
 	bool							m_MeshIsValid;
+	bool							m_MissingUnityMeshLogged = false;
 	bool							m_HasAtlas;
 	bool							m_UseSkeletalAnimData;
 	bool							m_UseSkeletalAnimInterpolTracksData;

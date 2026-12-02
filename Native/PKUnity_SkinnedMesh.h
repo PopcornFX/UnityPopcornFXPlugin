@@ -17,9 +17,9 @@ public:
 	CPkFxSkinnedMesh()
 		: m_SkinningStreams(null)
 		, m_OwnSkinningStreams(false)
+		, m_SkinDt(0.0f)
 		, m_SkeletonView(null)
 		, m_FirstFrameAfterLoad(false)
-		, m_SkinDt(0.0f)
 	{
 	}
 	~CPkFxSkinnedMesh()

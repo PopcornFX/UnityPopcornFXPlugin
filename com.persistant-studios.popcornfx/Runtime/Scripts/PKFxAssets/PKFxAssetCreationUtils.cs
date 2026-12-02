@@ -169,28 +169,11 @@ namespace PopcornFX
 		{
 			string rootPath = editorOnly ? "Assets/Editor Default Resources" : "Assets";
 			string parentfolderPath = rootPath + PKFxSettings.UnityPackFxPath;
-			char[] separators = { '/', '\\' };
-
-			if (editorOnly && AssetDatabase.IsValidFolder(rootPath) == false)
-				AssetDatabase.CreateFolder("Assets", "Editor Default Resources");
-
-			if (AssetDatabase.IsValidFolder(parentfolderPath) == false)
-			{
-				string packPath = PKFxSettings.UnityPackFxPath;
-				if (packPath.StartsWith("/"))
-					packPath = packPath.Substring(1);
-				AssetDatabase.CreateFolder(rootPath, packPath);
-			}
 
 			path = Path.GetDirectoryName(path);
-
-			string[] folders = path.Split(separators, StringSplitOptions.RemoveEmptyEntries);
-			foreach (string folder in folders)
-			{
-				if (AssetDatabase.IsValidFolder(Path.Combine(parentfolderPath, folder)) == false)
-					AssetDatabase.CreateFolder(parentfolderPath, folder);
-				parentfolderPath = parentfolderPath + "/" + folder;
-			}
+			if (!string.IsNullOrEmpty(path))
+				parentfolderPath = parentfolderPath + "/" + path.Replace('\\', '/').Trim('/');
+			PKFxEditorFolderUtils.EnsureFolder(parentfolderPath);
 		}
 		//----------------------------------------------------------------------------
 

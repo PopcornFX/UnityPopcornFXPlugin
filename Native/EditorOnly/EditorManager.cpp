@@ -8,7 +8,7 @@
 #include "EditorOnly/FileWatcher.h"
 #include "EditorOnly/AssetBaker.h"
 #include "EditorOnly/BrowseEffect.h"
-#include "EditorOnly/MeshBaking.h"
+#include "PKUnity_MeshBaking.h"
 
 __PK_API_BEGIN
 //----------------------------------------------------------------------------

@@ -10,89 +10,10 @@ using Unity.Jobs;
 using Unity.Collections;
 #if UNITY_EDITOR
 using UnityEditor;
-using System.Reflection;
 #endif
 
 namespace PopcornFX
 {
-#if UNITY_EDITOR
-	public static class PKFxShadergraphSettingSetter
-	{
-		public static void SetVariantCount()
-		{
-			const int kVariantLimit = 32768;
-
-			Assembly asm = null;
-			Assembly[] assemblies = System.AppDomain.CurrentDomain.GetAssemblies();
-			foreach (var assembly in assemblies)
-			{
-				if (assembly.FullName.StartsWith("Unity.ShaderGraph.Editor"))
-				{
-					asm = assembly;
-					break;
-				}
-			}
-			if (asm == null)
-				return;
-
-			Type ShaderGraphProjectSettingsType = asm.GetType("UnityEditor.ShaderGraph.ShaderGraphProjectSettings");
-			Type ShaderGraphPreferencesType = asm.GetType("UnityEditor.ShaderGraph.ShaderGraphPreferences");
-
-			if (ShaderGraphProjectSettingsType != null)
-			{
-				MethodInfo getInstance = ShaderGraphProjectSettingsType.BaseType != null ? ShaderGraphProjectSettingsType.BaseType.GetMethod("get_instance") : null;
-				object settingInstance = getInstance != null ? getInstance.Invoke(null, null) : null;
-				MethodInfo getSerializedObject = ShaderGraphProjectSettingsType.GetMethod("GetSerializedObject", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-				SerializedObject obj = (settingInstance != null && getSerializedObject != null) ? getSerializedObject.Invoke(settingInstance, null) as SerializedObject : null;
-				if (obj != null)
-				{
-					bool dirty = false;
-
-					SerializedProperty limit = obj.FindProperty("shaderVariantLimit");
-					if (limit != null && limit.intValue < kVariantLimit)
-					{
-						limit.intValue = kVariantLimit;
-						dirty = true;
-					}
-					SerializedProperty over = obj.FindProperty("overrideShaderVariantLimit");
-					if (over != null && !over.boolValue)
-					{
-						over.boolValue = true;
-						dirty = true;
-					}
-					if (dirty)
-					{
-						obj.ApplyModifiedProperties();
-						MethodInfo save = ShaderGraphProjectSettingsType.GetMethod("Save", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, Type.EmptyTypes, null);
-						if (save != null)
-							save.Invoke(settingInstance, null);
-						else
-						{
-							save = ShaderGraphProjectSettingsType.GetMethod("Save", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, new Type[] { typeof(bool) }, null)
-								?? ShaderGraphProjectSettingsType.BaseType.GetMethod("Save", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, new Type[] { typeof(bool) }, null);
-							if (save != null)
-								save.Invoke(settingInstance, new object[] { true });
-						}
-					}
-				}
-			}
-
-			if (ShaderGraphPreferencesType != null)
-			{
-				PropertyInfo prop = ShaderGraphPreferencesType.GetProperty("previewVariantLimit", BindingFlags.NonPublic | BindingFlags.Static)
-								 ?? ShaderGraphPreferencesType.GetProperty("variantLimit", BindingFlags.NonPublic | BindingFlags.Static)
-								 ?? ShaderGraphPreferencesType.GetProperty("previewvariantLimit", BindingFlags.NonPublic | BindingFlags.Static);
-				if (prop != null && prop.CanRead && prop.CanWrite)
-				{
-					int intValue = (int)prop.GetValue(null);
-					if (intValue < kVariantLimit)
-						prop.SetValue(null, kVariantLimit);
-				}
-			}
-		}
-	}
-#endif
-
 	[Serializable]
 	public abstract class PKFxMaterialFactory : ScriptableObject
 	{
@@ -150,11 +71,37 @@ namespace PopcornFX
 
 		[HideInInspector] public PKFxRenderFeatureBinding			m_CPUParticleLegacy;
 		[HideInInspector] public PKFxRenderFeatureBinding			m_CPUParticleOpaqueLegacy;
-		[HideInInspector] public PKFxRenderFeatureBinding			m_VertexBillboardingLegacy;
-		[HideInInspector] public PKFxRenderFeatureBinding			m_VertexBillboardingOpaqueLegacy;
 
 		[HideInInspector]public PKFxRenderFeatureBinding			m_CPUParticleDistortion;
-		[HideInInspector]public PKFxRenderFeatureBinding			m_VertexBillboardingDistortion;
+		[HideInInspector]public PKFxRenderFeatureBinding			m_CPUParticleDistortionDefault;
+
+		//Vertex Billboarding
+		[HideInInspector] public PKFxRenderFeatureBinding			m_VertexBillboardingLegacy;
+		[HideInInspector] public PKFxRenderFeatureBinding			m_VertexBillboardingOpaqueLegacy;
+		[HideInInspector] public PKFxRenderFeatureBinding			m_VertexBillboardingDistortion;
+
+		//GPU Sim
+		[HideInInspector] public PKFxRenderFeatureBinding			m_GPUBillboardFallbacks;
+		[HideInInspector] public PKFxRenderFeatureBinding			m_GPUBillboarding_Transparent;
+		[HideInInspector] public PKFxRenderFeatureBinding			m_GPUBillboarding_Opaque;
+		[HideInInspector] public PKFxRenderFeatureBinding			m_GPUBillboarding_AnimatedMasked;
+		[HideInInspector] public PKFxRenderFeatureBinding			m_GPUBillboarding_Legacy_Transparent;
+		[HideInInspector] public PKFxRenderFeatureBinding			m_GPUBillboarding_Legacy_Opaque;
+		[HideInInspector] public PKFxRenderFeatureBinding			m_GPUBillboarding_Legacy_AnimatedMasked;
+		[HideInInspector] public PKFxRenderFeatureBinding			m_GPUBillboarding_Lit_Transparent;
+		[HideInInspector] public PKFxRenderFeatureBinding			m_GPUBillboarding_Lit_Opaque;
+		[HideInInspector] public PKFxRenderFeatureBinding			m_GPUBillboarding_Lit_AnimatedMasked;
+		[HideInInspector] public PKFxRenderFeatureBinding			m_GPUBillboarding_Lit_Legacy_Transparent;
+		[HideInInspector] public PKFxRenderFeatureBinding			m_GPUBillboarding_Lit_Legacy_Opaque;
+		[HideInInspector] public PKFxRenderFeatureBinding			m_GPUBillboarding_Lit_Legacy_AnimatedMasked;
+		[HideInInspector] public PKFxRenderFeatureBinding			m_GPUMesh_Transparent;
+		[HideInInspector] public PKFxRenderFeatureBinding			m_GPUMesh_Opaque;
+		[HideInInspector] public PKFxRenderFeatureBinding			m_GPUMesh_Legacy_Transparent;
+		[HideInInspector] public PKFxRenderFeatureBinding			m_GPUMesh_Legacy_Opaque;
+		[HideInInspector] public PKFxRenderFeatureBinding			m_GPUMesh_Lit_Transparent;
+		[HideInInspector] public PKFxRenderFeatureBinding			m_GPUMesh_Lit_Opaque;
+		[HideInInspector] public PKFxRenderFeatureBinding			m_GPUMesh_Lit_Legacy_Transparent;
+		[HideInInspector] public PKFxRenderFeatureBinding			m_GPUMesh_Lit_Legacy_Opaque;
 
 		public List<PKFxRenderFeatureBinding>	m_RenderFeatureBindings = new List<PKFxRenderFeatureBinding>();
 
@@ -163,7 +110,19 @@ namespace PopcornFX
 		public void SetupRenderer(SBatchDesc batchDesc, GameObject gameObject, MeshRenderer meshRenderer)
 		{
 			if (batchDesc.HasShaderVariationFlag(EShaderVariationFlags.Has_DistortionMap))
+			{
+				if (!PKFxSettings.EnableDistortion)
+				{
+					// The distortion layer does not exist then, so the renderer would land on the default layer and still draw.
+					if (meshRenderer != null)
+						meshRenderer.enabled = false;
+					PKFxProceduralRenderer procedural = gameObject.GetComponent<PKFxProceduralRenderer>();
+					if (procedural != null)
+						procedural.enabled = false;
+					return;
+				}
 				gameObject.layer = LayerMask.NameToLayer(PKFxManagerImpl.m_DistortionLayer);
+			}
 			else
 			{
 				int layer;
@@ -172,6 +131,9 @@ namespace PopcornFX
 				if (layer != -1)
 					gameObject.layer = layer;
 			}
+			// GPU-storage renderers have no MeshRenderer: they want the layer assignment above only.
+			if (meshRenderer == null)
+				return;
 			if (batchDesc.m_Type != ERendererType.Mesh)
 				meshRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; // Disable shadow casting on particles for now
 			if (m_UseSortingLayers)
@@ -214,22 +176,22 @@ namespace PopcornFX
 			if (batchDesc.m_Type == ERendererType.Light || batchDesc.m_Type == ERendererType.Sound)
 				return null;
 			
-			if (!AssetDatabase.IsValidFolder("Assets" + PKFxSettings.UnityPackFxPath))
-				AssetDatabase.CreateFolder("Assets", PKFxSettings.UnityPackFxPath.Substring(1));
-			if (!AssetDatabase.IsValidFolder("Assets" + PKFxSettings.UnityPackFxPath + "/UnityMaterials"))
-				AssetDatabase.CreateFolder("Assets" + PKFxSettings.UnityPackFxPath, "UnityMaterials");
+			string materialsFolder = PKFxSettings.UnityPackFxRoot + "/UnityMaterials";
+
+			PKFxEditorFolderUtils.EnsureFolder(materialsFolder);
 
 			PKFxRenderFeatureBinding binding = ResolveBatchBinding(batchDesc);
 			Material material = null;
 
 			if (binding == null || binding.m_Shader == null)
 			{
-				Debug.LogError("[PopcornFX] Error No shader found for " + batchDesc.m_GeneratedName + "in effect: " + asset.name);
+				if (!batchDesc.m_GPUStorage)
+					Debug.LogError("[PopcornFX] Error No shader found for " + batchDesc.m_GeneratedName + "in effect: " + asset.name);
 				return null;
 			}
 
 			string matName = EditorResolveMaterialName(batchDesc);
-			string materialPath = "Assets/" + PKFxSettings.UnityPackFxPath + "/UnityMaterials/" + matName + ".mat";
+			string materialPath = materialsFolder + "/" + matName + ".mat";
 			Material assetMat = (Material)AssetDatabase.LoadAssetAtPath(materialPath, typeof(Material));
 
 			if (reimport && assetMat != null)
@@ -244,11 +206,12 @@ namespace PopcornFX
 				else
 					material = new Material(binding.m_Material);
 
-				if (batchDesc.m_Type == ERendererType.Mesh)
+				if (batchDesc.m_Type == ERendererType.Mesh || batchDesc.m_GPUStorage)
 					material.enableInstancing = true;
-				binding.SetMaterialKeywords(batchDesc, material);
+
+					binding.SetMaterialKeywords(batchDesc, material);
 				binding.BindMaterialProperties(batchDesc, material, asset, logError);
-				AssetDatabase.CreateAsset(material, "Assets" + PKFxSettings.UnityPackFxPath + "/UnityMaterials/" + matName + ".mat");
+				AssetDatabase.CreateAsset(material, materialPath);
 			}
 			if (resolveCustomMat)
 			{
@@ -259,6 +222,11 @@ namespace PopcornFX
 			if (material == null)
 			{
 				material = assetMat;
+				if (binding.m_UseShader && material.shader != binding.m_Shader)
+				{
+					material.shader = binding.m_Shader;
+					EditorUtility.SetDirty(material);
+				}
 				binding.SetMaterialKeywords(batchDesc, material);
 				binding.BindMaterialProperties(batchDesc, material, asset, logError);
 			}
@@ -266,7 +234,7 @@ namespace PopcornFX
 		}
 #endif
 		
-		public PKFxRenderFeatureBinding ResolveBatchBinding(SBatchDesc batchDesc)
+		public virtual PKFxRenderFeatureBinding ResolveBatchBinding(SBatchDesc batchDesc)
 		{
 			foreach (PKFxRenderFeatureBinding binding in m_RenderFeatureBindings)
 			{
@@ -636,6 +604,9 @@ namespace PopcornFX
 
 				PKFxShaderInputBindings binding = PKFxManager.GetBuiltAsset().GetRuntimeShaderInputBindings(batchDesc);
 				meshRenderer.m_ShaderVariation = batchDesc.m_ShaderVariationFlags;
+				meshRenderer.m_NoColorStreamDefault = batchDesc.m_DiffuseMap == null
+													? new Vector4(0.0f, 0.0f, 0.0f, 1.0f)
+													: Vector4.one;
 				meshRenderer.m_DiffuseColorPropertyName = binding.m_MeshDiffuseColorPropertyName;
 				meshRenderer.m_EmissiveColorPropertyName = binding.m_MeshEmissiveColorPropertyName;
 				meshRenderer.m_AlphaRemapCursorPropertyName = binding.m_MeshAlphaCursorPropertyName;

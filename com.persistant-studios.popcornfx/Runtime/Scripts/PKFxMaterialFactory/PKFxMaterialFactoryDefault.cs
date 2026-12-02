@@ -17,25 +17,11 @@ namespace PopcornFX
 #if UNITY_EDITOR
 
 	[InitializeOnLoad]
-	public class PKFxMaterialFactoryDefaultUtils : AssetPostprocessor
+	public static class PKFxMaterialFactoryDefaultRegistration
 	{
-		internal static bool m_CreateFactory = false;
-
-		static PKFxMaterialFactoryDefaultUtils()
+		static PKFxMaterialFactoryDefaultRegistration()
 		{
-			if (PKFxSettings.CheckRenderPipeline() == PKFxSettings.ERenderPipeline.Legacy && PKFxSettings.MaterialFactory.GetType() != typeof(PKFxMaterialFactoryDefault))
-			{
-				m_CreateFactory = true;
-			}
-		}
-		
-		static void OnPostprocessAllAssets(string[] importedAssets, string[] deletedAssets, string[] movedAssets, string[] movedFromAssetPaths)
-		{
-			if (m_CreateFactory)
-			{
-				m_CreateFactory = false;
-				PKFxSettings.MaterialFactory = PKFxMaterialFactoryDefault.CreateMaterialFactoryDefaultAsset();
-			}
+			PKFxMaterialFactoryRegistry.Register(PKFxSettings.ERenderPipeline.Legacy, typeof(PKFxMaterialFactoryDefault), PKFxMaterialFactory.FactoryType.DEFAULT, "DefaultMaterialFactory");
 		}
 	}
 
@@ -50,36 +36,21 @@ namespace PopcornFX
 		[MenuItem("Assets/Create/PopcornFX/Material Factory/Default")]
 		static void CreateMaterialFactoryDefaultMenu()
 		{
-			string folderPath = GetSelectedPathOrFallback();
-			string path = Path.Combine(folderPath, "DefaultMaterialFactory.asset");
+			string				path = Path.Combine(GetSelectedPathOrFallback(), "DefaultMaterialFactory.asset").Replace('\\', '/');
+			PKFxMaterialFactory	factory = PKFxMaterialFactoryRegistry.CreateAsset(PKFxSettings.ERenderPipeline.Legacy, path);
 
-			PKFxMaterialFactoryDefault materialFactoryDefault = CreateInstance<PKFxMaterialFactoryDefault>();
-			materialFactoryDefault.m_FactoryType = FactoryType.DEFAULT;
-			materialFactoryDefault.SetupFallBackFeatureBinding();
-
-			AssetDatabase.CreateAsset(materialFactoryDefault, path);
-			AssetDatabase.SaveAssets();
-
+			if (factory == null)
+				return;
 			EditorUtility.FocusProjectWindow();
-
-			Selection.activeObject = materialFactoryDefault;
+			Selection.activeObject = factory;
 		}
 #endif
-
-		public static PKFxMaterialFactoryDefault CreateMaterialFactoryDefaultAsset()
-		{
-			PKFxMaterialFactoryDefault materialFactoryDefault = CreateInstance<PKFxMaterialFactoryDefault>();
-
-			materialFactoryDefault.SetupFallBackFeatureBinding();
-#if UNITY_EDITOR
-			AssetDatabase.CreateAsset(materialFactoryDefault, "Assets/Resources/DefaultMaterialFactory.asset");
-			AssetDatabase.SaveAssets();
-#endif
-			return materialFactoryDefault;
-		}
 
 		public override void SetupFallBackFeatureBinding()
 		{
+			//GPU Storage
+			if (m_GPUBillboardFallbacks != null)
+				m_RenderFeatureBindings.Add(m_GPUBillboardFallbacks);
 			// Meshes:
 			if (m_TransparentMeshUnlitLegacy != null)
 				m_RenderFeatureBindings.Add(m_TransparentMeshUnlitLegacy);
@@ -168,7 +139,7 @@ namespace PopcornFX
 				Debug.LogError("[PopcornFX] Trying to resolve material from null PKFxFxAsset");
 				return null;
 			}
-			PKFxEffectAsset.MaterialUIDToIndex index = asset.m_MaterialIndexes.Find(item => item.m_UID == batchDesc.m_UID && item.m_Quality == PKFxManager.StoredQualityLevel);
+			PKFxEffectAsset.MaterialUIDToIndex index = asset.m_MaterialIndexes.Find(item => item.m_UID == batchDesc.m_UID && item.m_Quality == PKFxManager.StoredQualityLevel && item.m_GPUStorage == batchDesc.m_GPUStorage);
 			if (index == null)
 				return null;
 			if (index.m_Idx == -1)

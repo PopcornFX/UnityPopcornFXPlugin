@@ -15,6 +15,7 @@ Shader "PopcornFX/URP/ParticleShader_CutOutOpaque"
 		_UniformFlags("Uniform Flags", Int) = 0
 		_RotateUVs("Rotate UVs (only used in shader for correct deformation ribbons)", Int) = 0
 		_TransformUVs_RGBOnly("TransformUVs.RGBOnly (only used if transform UVs render feature is activated)", Int) = 0
+		_TransformUVs_RotationCenter("TransformUVs.RotationCenter (only used if transform UVs render feature is activated)", Vector) = (0, 0, 0, 0)
 		_CutOutAlpha("Cutout Alpha", Float) = 0.5
 	}
 

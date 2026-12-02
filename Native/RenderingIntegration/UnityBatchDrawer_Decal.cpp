@@ -18,7 +18,6 @@ CUnityBatchDrawer_Decal::CUnityBatchDrawer_Decal()
 ,	m_IndexCount(0)
 ,	m_ParticleCount(0)
 ,	m_PrevParticleCount(0)
-,	m_MeshIsValid(false)
 {
 }
 
@@ -163,28 +162,36 @@ bool CUnityBatchDrawer_Decal::_UpdateThread_IssueDrawCallDecal(const Drawers::SD
 
 		// Diffuse Color
 		TStridedMemoryView<const CFloat4> diffuseColor;
-		bool hasLegacyDiffuseColor = legacyDiffuseColorId.Valid();
-		bool hasDiffuseColor = diffuseColorId.Valid();
 
-		if (hasLegacyDiffuseColor)
+		if (legacyDiffuseColorId.Valid())
 			diffuseColor = page->StreamForReading<CFloat4>(legacyDiffuseColorId);
 
-		if (hasDiffuseColor)
+		if (diffuseColorId.Valid())
 			diffuseColor = page->StreamForReading<CFloat4>(diffuseColorId);
 
-		// Emissive Color
-		TStridedMemoryView<const CFloat3> emissiveColor;
-		bool hasEmissiveColor = emissiveColorId.Valid();
-		
-		if (hasEmissiveColor)
+		const bool hasDiffuseColor = diffuseColor.Count() >= pcount;
+
+		TStridedMemoryView<const CFloat3> emissiveColor3;
+		TStridedMemoryView<const CFloat4> emissiveColor4;
+
+		if (emissiveColorId.Valid())
 		{
-			emissiveColor = page->StreamForReading<CFloat3>(emissiveColorId);
+			if (page->StreamDef(emissiveColorId).m_Type == BaseType_Float4)
+				emissiveColor4 = page->StreamForReading<CFloat4>(emissiveColorId);
+			else
+				emissiveColor3 = page->StreamForReading<CFloat3>(emissiveColorId);
 		}
+
+		const bool hasEmissiveColor4 = emissiveColor4.Count() >= pcount;
+		const bool hasEmissiveColor = hasEmissiveColor4 || emissiveColor3.Count() >= pcount;
 
 		// Atlas ID
 		TStridedMemoryView<const CFloat1> atlasId;
-		bool hasAtlas = atlasTextureId.Valid();
-		atlasId = page->StreamForReading<CFloat1>(atlasTextureId);
+
+		if (atlasTextureId.Valid())
+			atlasId = page->StreamForReading<CFloat1>(atlasTextureId);
+
+		const bool hasAtlas = atlasId.Count() >= pcount;
 
 		PK_ASSERT(positions.Count() == pcount);
 
@@ -218,7 +225,7 @@ bool CUnityBatchDrawer_Decal::_UpdateThread_IssueDrawCallDecal(const Drawers::SD
 
 			if (rdrCache->m_MaterialDescDecal.m_Flags.HasShaderVariationFlags(ShaderVariationFlags::Has_Emissive) && hasEmissiveColor)
 			{
-				decalData.m_EmissiveColor = emissiveColor[parti];
+				decalData.m_EmissiveColor = hasEmissiveColor4 ? emissiveColor4[parti].xyz() : emissiveColor3[parti];
 			}
 
 			if (rdrCache->m_MaterialDescDecal.m_Flags.HasShaderVariationFlags(ShaderVariationFlags::Has_Atlas) && hasAtlas)
@@ -269,8 +276,43 @@ bool CUnityBatchDrawer_Decal::AllocBuffers(SRenderContext &ctx)
 	}
 
 	m_ParticleCount = m_BB_Decal.TotalParticleCount();
+	_UpdateThread_SetUnityMeshBounds(drawPass);
 
 	return true;
+}
+
+void	CUnityBatchDrawer_Decal::_UpdateThread_SetUnityMeshBounds(const PopcornFX::SRendererBatchDrawPass &drawPass)
+{
+	PK_SCOPEDPROFILE();
+
+	CAABB	bbox = CAABB::DEGENERATED;
+
+	for (u32 i = 0; i < drawPass.m_DrawRequests.Count(); ++i)
+		bbox.Add(drawPass.m_DrawRequests[i]->StreamToRender().BBox());
+
+	if (m_BBox == bbox)
+		return;
+
+	CRuntimeManager			&manager = CRuntimeManager::Instance();
+	SUpdateRendererBounds	bounds;
+
+	if (bbox == CAABB::DEGENERATED)
+	{
+		bounds.m_Min = CFloat3::ZERO;
+		bounds.m_Max = CFloat3::ZERO;
+	}
+	else
+	{
+		bounds.m_Min = bbox.Min();
+		bounds.m_Max = bbox.Max();
+	}
+	m_BBox = bbox;
+
+	for (u32 i = 0; i < m_UnityMeshInfoPerViews.Count(); ++i)
+	{
+		if (PK_VERIFY(m_UnityMeshInfoPerViews[i].m_RendererGUID != -1))
+			manager.OnUpdateRendererBounds(m_UnityMeshInfoPerViews[i].m_RendererGUID, &bounds);
+	}
 }
 
 bool CUnityBatchDrawer_Decal::MapBuffers(SRenderContext &ctx)

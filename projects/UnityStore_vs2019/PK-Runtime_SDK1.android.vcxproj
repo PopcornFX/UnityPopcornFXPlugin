@@ -741,7 +741,6 @@
     <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\ps_samplers_text.h" />
     <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\ps_samplers_vectorfield.h" />
     <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\ps_scene.h" />
-    <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\ps_scripts_gpu.h" />
     <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\ps_simcache.h" />
     <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\ps_simulation_interface.h" />
     <ClInclude Include="..\..\ExternalLibs\Runtime\pk_particles\include\ps_stats.h" />

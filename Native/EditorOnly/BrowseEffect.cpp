@@ -13,6 +13,7 @@
 #include "RuntimeManager.h"
 #include "ResourceHandleDummy.h"
 #include "PKUnity_FileSystemController.h"
+#include "PKUnity_Scene.h"
 #include "FxEffect.h"
 #include "RuntimeManager.h"
 
@@ -270,6 +271,7 @@ void	CEffectBrowser::Destroy()
 void	CEffectBrowser::ClearForNewEffect()
 {
 	m_RendererUIDs.Clear();
+	m_RendererGPUStorage.Clear();
 	m_DependenciesUIDs.Clear();
 	m_UniqueRendererCount = 0;
 	m_CurrentQualityLevel = -1;
@@ -450,6 +452,15 @@ bool	CEffectBrowser::BrowseObjectForDependencies(TArray<SResourceDependency> &de
 
 //----------------------------------------------------------------------------
 
+static bool	_CanUseGPUStorage(const CParticleDescriptor *descriptor)
+{
+	return	descriptor != null &&
+			descriptor->PreferredSimLocation() == SimLocationHint_GPU &&
+			!CPKFXScene::_SimDispatchFallbackOnCPU(descriptor);
+}
+
+//----------------------------------------------------------------------------
+
 bool	CEffectBrowser::BrowseRenderers(CParticleEffect *particleEffect, CBaseObjectFile *file, bool &requiresGameThreadCollect)
 {
 	if (!PK_VERIFY(particleEffect != null))
@@ -474,123 +485,154 @@ bool	CEffectBrowser::BrowseRenderers(CParticleEffect *particleEffect, CBaseObjec
 		PParticleDescriptor	descriptor = layerDef.m_ParentDescriptor;
 		for (const PRendererDataBase &renderer : descriptor->Renderers())
 		{
-			CUnityRendererCache			dummyCache(null);
-			const CGuid					idx = m_RendererUIDs.IndexOfFirst(renderer->m_Declaration.m_RendererUID);
-			const CString				&currentUnityQuality = CRuntimeManager::Instance().GetQualityLevel(m_CurrentQualityLevel);
-			if (idx.Valid())
+			const bool	gpuCapable = _CanUseGPUStorage(descriptor.Get()) &&
+								(renderer->m_RendererType == Renderer_Billboard ||
+								 renderer->m_RendererType == Renderer_Mesh);
+			for (u32 variant = 0; variant < (gpuCapable ? 2U : 1U); ++variant)
 			{
-				::OnEffectRendererLink(idx.Get(), currentUnityQuality.Data(), renderer->m_Declaration.m_RendererUID);
-				continue;
-			}
+				const bool	gpuStorage = variant == 1;
+				CUnityRendererCache			dummyCache(null);
+				const CString				&currentUnityQuality = CRuntimeManager::Instance().GetQualityLevel(m_CurrentQualityLevel);
+				CGuid						idx;
+				for (u32 iUID = 0; iUID < m_RendererUIDs.Count(); ++iUID)
+				{
+					if (m_RendererUIDs[iUID] == renderer->m_Declaration.m_RendererUID &&
+						m_RendererGPUStorage[iUID] == gpuStorage)
+					{
+						idx = iUID;
+						break;
+					}
+				}
+				if (idx.Valid())
+				{
+					::OnEffectRendererLink(idx.Get(), currentUnityQuality.Data(), renderer->m_Declaration.m_RendererUID, gpuStorage ? 1 : 0);
+					continue;
+				}
 
-			CString	customName;
-			PBaseObject rendererObj = file->FindObject(renderer->m_Declaration.m_RendererUID);
-			if (PK_VERIFY(CParticleNodeRendererBase::m_Handler->IsBaseClassOf(rendererObj.Get())))
-			{
-				CParticleNodeRendererBase	*rendererNode = checked_cast<CParticleNodeRendererBase*>((rendererObj.Get()));
-				customName = rendererNode->CustomName().MapDefault().ToUTF8();
-			}
+				CString	customName;
+				PBaseObject rendererObj = file->FindObject(renderer->m_Declaration.m_RendererUID);
+				if (PK_VERIFY(CParticleNodeRendererBase::m_Handler->IsBaseClassOf(rendererObj.Get())))
+				{
+					CParticleNodeRendererBase	*rendererNode = checked_cast<CParticleNodeRendererBase*>((rendererObj.Get()));
+					customName = rendererNode->CustomName().MapDefault().ToUTF8();
+				}
 
-			if (renderer->m_RendererType == Renderer_Billboard)
-			{
-				SPopcornRendererDesc			unityMeshDesc;
-				const CRendererDataBillboard	*dataBillboard = static_cast<const CRendererDataBillboard*>(renderer.Get());
+				if (renderer->m_RendererType == Renderer_Billboard)
+				{
+					SPopcornRendererDesc			unityMeshDesc;
+					const CRendererDataBillboard	*dataBillboard = static_cast<const CRendererDataBillboard*>(renderer.Get());
 
-				dummyCache.GameThread_SetupRenderer(dataBillboard);
-				dummyCache.PatchProceduralDependencies();
-				dummyCache.GetRendererInfo(unityMeshDesc);
-				unityMeshDesc.m_CustomName = customName.Data();
-				::OnEffectRendererFound(&unityMeshDesc, renderer->m_RendererType, m_UniqueRendererCount);
-				::OnEffectRendererLink(m_UniqueRendererCount, currentUnityQuality.Data(), renderer->m_Declaration.m_RendererUID);
-				++m_UniqueRendererCount;
-				m_RendererUIDs.PushBack(renderer->m_Declaration.m_RendererUID);
-			}
-			else if (renderer->m_RendererType == Renderer_Ribbon)
-			{
-				SPopcornRendererDesc			unityMeshDesc;
-				const CRendererDataRibbon		*dataRibbon = static_cast<const CRendererDataRibbon*>(renderer.Get());
+					dummyCache.GameThread_SetupRenderer(dataBillboard);
+					dummyCache.PatchProceduralDependencies();
+					dummyCache.GetRendererInfo(unityMeshDesc);
+					unityMeshDesc.m_CustomName = customName.Data();
 
-				dummyCache.GameThread_SetupRenderer(dataRibbon);
-				dummyCache.PatchProceduralDependencies();
-				dummyCache.GetRendererInfo(unityMeshDesc);
-				unityMeshDesc.m_CustomName = customName.Data();
-				::OnEffectRendererFound(&unityMeshDesc, renderer->m_RendererType, m_UniqueRendererCount);
-				::OnEffectRendererLink(m_UniqueRendererCount, currentUnityQuality.Data(), renderer->m_Declaration.m_RendererUID);
-				++m_UniqueRendererCount;
-				m_RendererUIDs.PushBack(renderer->m_Declaration.m_RendererUID);
-			}
-			else if (renderer->m_RendererType == Renderer_Mesh)
-			{
-				SMeshRendererDesc				unityMeshDesc;
-				const CRendererDataMesh			*dataMesh = static_cast<const CRendererDataMesh*>(renderer.Get());
+					if (gpuStorage)
+						unityMeshDesc.m_GPUStorage = ManagedBool_True;
 
-				dummyCache.GameThread_SetupRenderer(dataMesh);
-				dummyCache.PatchProceduralDependencies();
-				dummyCache.GetRendererInfo(unityMeshDesc);
-				unityMeshDesc.m_CustomName = customName.Data();
-				::OnEffectRendererFound(&unityMeshDesc, renderer->m_RendererType, m_UniqueRendererCount);
-				::OnEffectRendererLink(m_UniqueRendererCount, currentUnityQuality.Data(), renderer->m_Declaration.m_RendererUID);
-				++m_UniqueRendererCount;
-				m_RendererUIDs.PushBack(renderer->m_Declaration.m_RendererUID);
-				requiresGameThreadCollect = true;
-			}
-			else if (renderer->m_RendererType == Renderer_Triangle)
-			{
-				SPopcornRendererDesc			unityTriangleDesc;
-				const CRendererDataTriangle		*dataTriangle = static_cast<const CRendererDataTriangle*>(renderer.Get());
+					::OnEffectRendererFound(&unityMeshDesc, renderer->m_RendererType, m_UniqueRendererCount);
+					::OnEffectRendererLink(m_UniqueRendererCount, currentUnityQuality.Data(), renderer->m_Declaration.m_RendererUID, gpuStorage ? 1 : 0);
+					++m_UniqueRendererCount;
+					m_RendererUIDs.PushBack(renderer->m_Declaration.m_RendererUID);
+					m_RendererGPUStorage.PushBack(gpuStorage);
+				}
+				else if (renderer->m_RendererType == Renderer_Ribbon)
+				{
+					SPopcornRendererDesc			unityMeshDesc;
+					const CRendererDataRibbon		*dataRibbon = static_cast<const CRendererDataRibbon*>(renderer.Get());
 
-				dummyCache.GameThread_SetupRenderer(dataTriangle);
-				dummyCache.PatchProceduralDependencies();
-				dummyCache.GetRendererInfo(unityTriangleDesc);
-				unityTriangleDesc.m_CustomName = customName.Data();
-				::OnEffectRendererFound(&unityTriangleDesc, renderer->m_RendererType, m_UniqueRendererCount);
-				::OnEffectRendererLink(m_UniqueRendererCount, currentUnityQuality.Data(), renderer->m_Declaration.m_RendererUID);
-				++m_UniqueRendererCount;
-				m_RendererUIDs.PushBack(renderer->m_Declaration.m_RendererUID);
-			}
-			else if (renderer->m_RendererType == Renderer_Light && CRuntimeManager::Instance().m_PopcornFXRuntimeData->m_LightRenderer)
-			{
-				SPopcornRendererDesc			unityLightDesc;
-				const CRendererDataLight		*dataLight = static_cast<const CRendererDataLight*>(renderer.Get());
+					dummyCache.GameThread_SetupRenderer(dataRibbon);
+					dummyCache.PatchProceduralDependencies();
+					dummyCache.GetRendererInfo(unityMeshDesc);
+					unityMeshDesc.m_CustomName = customName.Data();
+					::OnEffectRendererFound(&unityMeshDesc, renderer->m_RendererType, m_UniqueRendererCount);
+					::OnEffectRendererLink(m_UniqueRendererCount, currentUnityQuality.Data(), renderer->m_Declaration.m_RendererUID, gpuStorage ? 1 : 0);
+					++m_UniqueRendererCount;
+					m_RendererUIDs.PushBack(renderer->m_Declaration.m_RendererUID);
+					m_RendererGPUStorage.PushBack(gpuStorage);
+				}
+				else if (renderer->m_RendererType == Renderer_Mesh)
+				{
+					SMeshRendererDesc				unityMeshDesc;
+					const CRendererDataMesh			*dataMesh = static_cast<const CRendererDataMesh*>(renderer.Get());
 
-				dummyCache.GameThread_SetupRenderer(dataLight);
-				dummyCache.PatchProceduralDependencies();
-				dummyCache.GetRendererInfo(unityLightDesc);
-				unityLightDesc.m_CustomName = customName.Data();
-				requiresGameThreadCollect = true;
-				::OnEffectRendererFound(&unityLightDesc, renderer->m_RendererType, m_UniqueRendererCount);
-				::OnEffectRendererLink(m_UniqueRendererCount, currentUnityQuality.Data(), renderer->m_Declaration.m_RendererUID);
-				++m_UniqueRendererCount;
-				m_RendererUIDs.PushBack(renderer->m_Declaration.m_RendererUID);
-			}
-			else if (renderer->m_RendererType == Renderer_Sound && CRuntimeManager::Instance().m_PopcornFXRuntimeData->m_SoundRenderer)
-			{
-				SPopcornRendererDesc			unitySoundDesc;
-				const CRendererDataSound		*dataSound = static_cast<const CRendererDataSound*>(renderer.Get());
+					dummyCache.GameThread_SetupRenderer(dataMesh);
+					dummyCache.PatchProceduralDependencies();
+					dummyCache.GetRendererInfo(unityMeshDesc);
+					unityMeshDesc.m_CustomName = customName.Data();
 
-				dummyCache.GameThread_SetupRenderer(dataSound);
-				dummyCache.PatchProceduralDependencies();
-				dummyCache.GetRendererInfo(unitySoundDesc);
-				unitySoundDesc.m_CustomName = customName.Data();
-				requiresGameThreadCollect = true;
-				::OnEffectRendererFound(&unitySoundDesc, renderer->m_RendererType, m_UniqueRendererCount);
-				::OnEffectRendererLink(m_UniqueRendererCount, currentUnityQuality.Data(), renderer->m_Declaration.m_RendererUID);
-				++m_UniqueRendererCount;
-				m_RendererUIDs.PushBack(renderer->m_Declaration.m_RendererUID);
-			}
-			else if (renderer->m_RendererType == Renderer_Decal && CRuntimeManager::Instance().m_PopcornFXRuntimeData->m_DecalRenderer)
-			{
-				SDecalRendererDesc				unityDecalDesc;
-				const CRendererDataDecal		*dataDecal = static_cast<const CRendererDataDecal*>(renderer.Get());
-				dummyCache.GameThread_SetupRenderer(dataDecal);
-				dummyCache.PatchProceduralDependencies();
-				dummyCache.GetRendererInfo(unityDecalDesc);
-				::OnEffectRendererFound(&unityDecalDesc, renderer->m_RendererType, m_UniqueRendererCount);
-				::OnEffectRendererLink(m_UniqueRendererCount, currentUnityQuality.Data(), renderer->m_Declaration.m_RendererUID);
+					if (gpuStorage)
+						unityMeshDesc.m_GPUStorage = ManagedBool_True;
+
+					::OnEffectRendererFound(&unityMeshDesc, renderer->m_RendererType, m_UniqueRendererCount);
+					::OnEffectRendererLink(m_UniqueRendererCount, currentUnityQuality.Data(), renderer->m_Declaration.m_RendererUID, gpuStorage ? 1 : 0);
+					++m_UniqueRendererCount;
+					m_RendererUIDs.PushBack(renderer->m_Declaration.m_RendererUID);
+					m_RendererGPUStorage.PushBack(gpuStorage);
+					requiresGameThreadCollect = true;
+				}
+				else if (renderer->m_RendererType == Renderer_Triangle)
+				{
+					SPopcornRendererDesc			unityTriangleDesc;
+					const CRendererDataTriangle		*dataTriangle = static_cast<const CRendererDataTriangle*>(renderer.Get());
+
+					dummyCache.GameThread_SetupRenderer(dataTriangle);
+					dummyCache.PatchProceduralDependencies();
+					dummyCache.GetRendererInfo(unityTriangleDesc);
+					unityTriangleDesc.m_CustomName = customName.Data();
+					::OnEffectRendererFound(&unityTriangleDesc, renderer->m_RendererType, m_UniqueRendererCount);
+					::OnEffectRendererLink(m_UniqueRendererCount, currentUnityQuality.Data(), renderer->m_Declaration.m_RendererUID, gpuStorage ? 1 : 0);
+					++m_UniqueRendererCount;
+					m_RendererUIDs.PushBack(renderer->m_Declaration.m_RendererUID);
+					m_RendererGPUStorage.PushBack(gpuStorage);
+				}
+				else if (renderer->m_RendererType == Renderer_Light && CRuntimeManager::Instance().m_PopcornFXRuntimeData->m_LightRenderer)
+				{
+					SPopcornRendererDesc			unityLightDesc;
+					const CRendererDataLight		*dataLight = static_cast<const CRendererDataLight*>(renderer.Get());
+
+					dummyCache.GameThread_SetupRenderer(dataLight);
+					dummyCache.PatchProceduralDependencies();
+					dummyCache.GetRendererInfo(unityLightDesc);
+					unityLightDesc.m_CustomName = customName.Data();
+					requiresGameThreadCollect = true;
+					::OnEffectRendererFound(&unityLightDesc, renderer->m_RendererType, m_UniqueRendererCount);
+					::OnEffectRendererLink(m_UniqueRendererCount, currentUnityQuality.Data(), renderer->m_Declaration.m_RendererUID, gpuStorage ? 1 : 0);
+					++m_UniqueRendererCount;
+					m_RendererUIDs.PushBack(renderer->m_Declaration.m_RendererUID);
+					m_RendererGPUStorage.PushBack(gpuStorage);
+				}
+				else if (renderer->m_RendererType == Renderer_Sound && CRuntimeManager::Instance().m_PopcornFXRuntimeData->m_SoundRenderer)
+				{
+					SPopcornRendererDesc			unitySoundDesc;
+					const CRendererDataSound		*dataSound = static_cast<const CRendererDataSound*>(renderer.Get());
+
+					dummyCache.GameThread_SetupRenderer(dataSound);
+					dummyCache.PatchProceduralDependencies();
+					dummyCache.GetRendererInfo(unitySoundDesc);
+					unitySoundDesc.m_CustomName = customName.Data();
+					requiresGameThreadCollect = true;
+					::OnEffectRendererFound(&unitySoundDesc, renderer->m_RendererType, m_UniqueRendererCount);
+					::OnEffectRendererLink(m_UniqueRendererCount, currentUnityQuality.Data(), renderer->m_Declaration.m_RendererUID, gpuStorage ? 1 : 0);
+					++m_UniqueRendererCount;
+					m_RendererUIDs.PushBack(renderer->m_Declaration.m_RendererUID);
+					m_RendererGPUStorage.PushBack(gpuStorage);
+				}
+				else if (renderer->m_RendererType == Renderer_Decal && CRuntimeManager::Instance().m_PopcornFXRuntimeData->m_DecalRenderer)
+				{
+					SDecalRendererDesc				unityDecalDesc;
+					const CRendererDataDecal		*dataDecal = static_cast<const CRendererDataDecal*>(renderer.Get());
+					dummyCache.GameThread_SetupRenderer(dataDecal);
+					dummyCache.PatchProceduralDependencies();
+					dummyCache.GetRendererInfo(unityDecalDesc);
+					::OnEffectRendererFound(&unityDecalDesc, renderer->m_RendererType, m_UniqueRendererCount);
+					::OnEffectRendererLink(m_UniqueRendererCount, currentUnityQuality.Data(), renderer->m_Declaration.m_RendererUID, gpuStorage ? 1 : 0);
 				
-				requiresGameThreadCollect = true;
-				++m_UniqueRendererCount;
-				m_RendererUIDs.PushBack(renderer->m_Declaration.m_RendererUID);
+					requiresGameThreadCollect = true;
+					++m_UniqueRendererCount;
+					m_RendererUIDs.PushBack(renderer->m_Declaration.m_RendererUID);
+					m_RendererGPUStorage.PushBack(gpuStorage);
+				}
 			}
 		}
 	}

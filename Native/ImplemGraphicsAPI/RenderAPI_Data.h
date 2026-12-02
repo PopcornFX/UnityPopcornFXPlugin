@@ -46,11 +46,6 @@ struct	SBufferHandles
 	{
 	}
 
-	SBufferHandles(const SBufferHandles &other)
-	{
-		m_Buffer = other.m_Buffer;
-	}
-
 	virtual ~SBufferHandles()
 	{
 		m_Buffer = null;

@@ -6,6 +6,46 @@ MonoImporter:
   defaultReferences:
   - DistortionShader: {fileID: 4800000, guid: d148465e45222432f85a1d3e92677308, type: 3}
   - BlurShader: {fileID: 4800000, guid: 0dc1a323808c03945a1db3a1cfacef2a, type: 3}
+  - m_GPUBillboarding_Transparent: {fileID: 11400000, guid: a1b2c3d4e5f67011121314151617181a,
+      type: 2}
+  - m_GPUBillboarding_Opaque: {fileID: 11400000, guid: a1b2c3d4e5f67011121314151617181b,
+      type: 2}
+  - m_GPUBillboarding_AnimatedMasked: {fileID: 11400000, guid: a1b2c3d4e5f67011121314151617181c,
+      type: 2}
+  - m_GPUBillboarding_Legacy_Transparent: {fileID: 11400000, guid: 8cac70181f4d257469026f4cb5c76921,
+      type: 2}
+  - m_GPUBillboarding_Legacy_Opaque: {fileID: 11400000, guid: a1b2c3d4e5f67011121314151617182b,
+      type: 2}
+  - m_GPUBillboarding_Legacy_AnimatedMasked: {fileID: 11400000, guid: a1b2c3d4e5f67011121314151617182c,
+      type: 2}
+  - m_GPUMesh_Transparent: {fileID: 11400000, guid: a1b2c3d4e5f67011121314151617191a,
+      type: 2}
+  - m_GPUMesh_Opaque: {fileID: 11400000, guid: a1b2c3d4e5f67011121314151617191b,
+      type: 2}
+  - m_GPUMesh_Legacy_Transparent: {fileID: 11400000, guid: a1b2c3d4e5f67011121314151617192c,
+      type: 2}
+  - m_GPUMesh_Legacy_Opaque: {fileID: 11400000, guid: a1b2c3d4e5f67011121314151617192b,
+      type: 2}
+  - m_GPUBillboarding_Lit_Transparent: {fileID: 11400000, guid: a1b2c3d4e5f67011121314151617184a,
+      type: 2}
+  - m_GPUBillboarding_Lit_Opaque: {fileID: 11400000, guid: a1b2c3d4e5f67011121314151617184b,
+      type: 2}
+  - m_GPUBillboarding_Lit_AnimatedMasked: {fileID: 11400000, guid: a1b2c3d4e5f67011121314151617184c,
+      type: 2}
+  - m_GPUBillboarding_Lit_Legacy_Transparent: {fileID: 11400000, guid: a1b2c3d4e5f67011121314151617185a,
+      type: 2}
+  - m_GPUBillboarding_Lit_Legacy_Opaque: {fileID: 11400000, guid: a1b2c3d4e5f67011121314151617185b,
+      type: 2}
+  - m_GPUBillboarding_Lit_Legacy_AnimatedMasked: {fileID: 11400000, guid: a1b2c3d4e5f67011121314151617185c,
+      type: 2}
+  - m_GPUMesh_Lit_Transparent: {fileID: 11400000, guid: a1b2c3d4e5f67011121314151617193e,
+      type: 2}
+  - m_GPUMesh_Lit_Opaque: {fileID: 11400000, guid: a1b2c3d4e5f67011121314151617193b,
+      type: 2}
+  - m_GPUMesh_Lit_Legacy_Transparent: {fileID: 11400000, guid: a1b2c3d4e5f67011121314151617194c,
+      type: 2}
+  - m_GPUMesh_Lit_Legacy_Opaque: {fileID: 11400000, guid: a1b2c3d4e5f67011121314151617194b,
+      type: 2}
   - m_TransparentMeshUnlitLegacy: {fileID: 11400000, guid: cc08dd3254da5034eb19c14432b63a08,
       type: 2}
   - m_TransparentMeshUnlitDefault: {fileID: 11400000, guid: bf1f4630308df5b44821e13b5f9e4439,
@@ -68,13 +108,17 @@ MonoImporter:
       type: 2}
   - m_CPUParticleOpaqueLegacy: {fileID: 11400000, guid: 55f3db6beebff084da8144594da18bab,
       type: 2}
-  - m_VertexBillboardingLegacy: {fileID: 11400000, guid: 0b7d6fe980a45e646a51602b5365cf20,
-      type: 2}
-  - m_VertexBillboardingOpaqueLegacy: {fileID: 11400000, guid: d19a42aac00a18d4a8d50480e52271a7,
-      type: 2}
   - m_CPUParticleDistortion: {fileID: 11400000, guid: 0424bb726ab77574d9b199426f7abb38,
       type: 2}
+  - m_CPUParticleDistortionDefault: {fileID: 11400000, guid: 51451053178940cfb4f172f323a61036,
+      type: 2}
+  - m_VertexBillboardingLegacy: {fileID: 11400000, guid: aca9aef425f77a0449dfb339cfa7a245,
+      type: 2}
+  - m_VertexBillboardingOpaqueLegacy: {fileID: 11400000, guid: 78047b4352375684a9d26590a82cf9db,
+      type: 2}
   - m_VertexBillboardingDistortion: {instanceID: 0}
+  - m_GPUBillboardFallbacks: {fileID: 11400000, guid: f0c7551f52471b24cb300ae5caaef605,
+      type: 2}
   - m_TransparentMeshUnlit2020: {fileID: 11400000, guid: 5f97069cae9ee2c45955649abd3f8dd6,
       type: 2}
   - m_OpaqueMeshUnlit2020: {fileID: 11400000, guid: 8302134102371f3458b94a24f20b68f7,
@@ -103,6 +147,10 @@ MonoImporter:
   - m_TransparentParticleLit2020: {fileID: 11400000, guid: e30f6286b47299740a5e42c3c6af3093,
       type: 2}
   - m_AdditiveParticleLit2020: {fileID: 11400000, guid: 2b667db90a9a7624fa5f6e2d65eebd8a,
+      type: 2}
+  - m_CPUParticleDistortionAfterTransparents: {fileID: 11400000, guid: b8c6943df7884a548a63939bf34e3bc2,
+      type: 2}
+  - m_CPUParticleDistortionAfterTransparentsLegacy: {fileID: 11400000, guid: 5c97b2f026254331ac1e954fe4ad15fc,
       type: 2}
   executionOrder: 0
   icon: {instanceID: 0}

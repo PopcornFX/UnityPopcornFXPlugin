@@ -24,6 +24,16 @@ namespace PopcornFX
 			"CPU",
 			"Vertex",
 		};
+		static int[] m_StorageLocationsInt = new int[]
+		{
+			0,
+			1,
+		};
+		static string[] m_StorageLocationsString = new string[]
+		{
+			"CPU",
+			"GPU",
+		};
 		static string[] m_ShaderVariationFlagsString = new string[]
 		{
 			"RibbonComplex",
@@ -101,6 +111,7 @@ namespace PopcornFX
 			SerializedProperty	BlendMode = serializedObject.FindProperty("m_BlendMode");
 			SerializedProperty  IsLegacy = serializedObject.FindProperty("m_IsLegacy");
 			SerializedProperty	BillboardingLocation = serializedObject.FindProperty("m_BillboardingLocation");
+			SerializedProperty	StorageLocation = serializedObject.FindProperty("m_StorageLocation");
 
 			UseShader.boolValue = EditorGUILayout.Toggle("Use Shader", UseShader.boolValue);
 			if (UseShader.boolValue)
@@ -156,6 +167,7 @@ namespace PopcornFX
 				if (RenderTypes.GetArrayElementAtIndex((int)ERendererType.Billboard).boolValue)
 				{
 					BillboardingLocation.intValue = EditorGUILayout.IntPopup("Billboarding Location: ", BillboardingLocation.intValue, m_BillboardingLocationsString, m_BillboardingLocationsInt);
+					StorageLocation.intValue = EditorGUILayout.IntPopup("Particle Storage: ", StorageLocation.intValue, m_StorageLocationsString, m_StorageLocationsInt);
 				}
 			}
 

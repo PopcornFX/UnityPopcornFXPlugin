@@ -25,6 +25,10 @@ public:
 	bool				BakeToFile(const char *outputMeshPath);
 	bool				SavePkmm(const CString &pkmmVirtualPath);
 
+	// Closes the pending submesh and hands the built resource over. Used by the runtime mesh handler,
+	// which serves it to the SDK instead of writing a .pkmm.
+	bool				Finalize(PResourceMesh &outMesh);
+
 private:
 	bool				_AddSubmeshIFP();
 
@@ -47,7 +51,7 @@ private:
 	CString						m_CurrentSubmeshName;
 	CMeshTriangleBatch			m_CurrentSubmesh;
 
-	CResourceMesh				m_Mesh;
+	PResourceMesh				m_Mesh;
 	TArray<SSubMeshData>		m_AllMeshesData;
 };
 PK_DECLARE_REFPTRCLASS(MeshBaker);

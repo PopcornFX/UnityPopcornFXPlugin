@@ -385,7 +385,7 @@ namespace PopcornFX
 
 				EditorGUI.indentLevel--;
 
-				UnityEngine.Object[] data = AssetDatabase.LoadAllAssetsAtPath("Assets/" + PKFxSettings.UnityPackFxPath + "/" + asset.AssetVirtualPath + ".asset");
+				UnityEngine.Object[] data = AssetDatabase.LoadAllAssetsAtPath(PKFxSettings.UnityPackFxRoot + "/" + asset.AssetVirtualPath + ".asset");
 				using (new EditorGUI.DisabledScope(asset.m_CustomMaterials.Count == 0 && data.Length > 1))
 				{
 					if (GUILayout.Button("Reset all customs materials"))

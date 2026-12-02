@@ -59,6 +59,12 @@
 #include <cerrno>
 #endif
 
+#if (PK_GPU_D3D12 != 0)
+#	include <d3dcompiler.h>
+#	include "libs/dxc/include/dxcapi.h"
+#	include "pk_particles/include/ps_event_map_cache.h"
+#endif
+
 __PK_API_BEGIN
 
 #define	BAKE_DESTINATION_PATH	"Temp/PopcornFx/Baked/"
@@ -67,6 +73,195 @@ __PK_API_BEGIN
 namespace
 {
 	const CStringView	kPopcornProjectExtension = "pkproj";
+
+#if (PK_GPU_D3D12 != 0)
+	HMODULE					g_DxcModule = null;
+	DxcCreateInstanceProc	g_DxcCreateInstance = null;
+
+	HMODULE	_LoadDxcCompilerModule()
+	{
+		HMODULE		self = null;
+		char		path[MAX_PATH];
+
+		if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+							   reinterpret_cast<LPCSTR>(&_LoadDxcCompilerModule), &self) != 0 &&
+			self != null)
+		{
+			const DWORD	length = GetModuleFileNameA(self, path, MAX_PATH);
+
+			if (length > 0 && length < MAX_PATH)
+			{
+				u32	end = (u32)length;
+
+				while (end > 0 && path[end - 1] != '\\' && path[end - 1] != '/')
+					--end;
+
+				static const char	kDxcName[] = "dxcompiler.dll";
+
+				if (end > 0 && end + sizeof(kDxcName) <= MAX_PATH)
+				{
+					Mem::Copy(path + end, kDxcName, sizeof(kDxcName));
+
+					HMODULE	dxcModule = LoadLibraryA(path);
+
+					if (dxcModule != null)
+						return dxcModule;
+				}
+			}
+		}
+		return LoadLibraryA("dxcompiler.dll");
+	}
+
+	//----------------------------------------------------------------------------
+
+	void	_DxcStartup()
+	{
+		if (g_DxcModule != null)
+			return;
+		g_DxcModule = _LoadDxcCompilerModule();
+		if (g_DxcModule != null)
+			g_DxcCreateInstance = reinterpret_cast<DxcCreateInstanceProc>(reinterpret_cast<void*>(GetProcAddress(g_DxcModule, "DxcCreateInstance")));
+	}
+
+	//----------------------------------------------------------------------------
+
+	void	_DxcShutdown()
+	{
+		if (g_DxcModule != null)
+			FreeLibrary(g_DxcModule);
+		g_DxcModule = null;
+		g_DxcCreateInstance = null;
+	}
+
+	//----------------------------------------------------------------------------
+
+	// Compile HLSL compute source to DXIL via DXC (SM 6.0).
+	bool	_DXCCompileBytecode_D3D12(const PopcornFX::SCompileCacheBuildArgs::SBackendConfig	&backendCfg,
+									const PopcornFX::SBackendBuildInfos							&buildInfos,
+									const PopcornFX::CString									&source,
+									PopcornFX::TArray<u8>										&outBytecode,
+									PopcornFX::CString											&outRawCompilerOutput,
+									PopcornFX::CMessageStream									&outMessages)
+	{
+		const bool	debugInformation = (backendCfg.m_BuildFlags & PopcornFX::SCompileCacheBuildArgs::SBackendConfig::BuildFlags_DebugInformation) != 0;
+
+		const CString	sourceEffect(buildInfos.m_SourceEffect.Data(), buildInfos.m_SourceEffect.Length());
+		const CString	sourceLayer(buildInfos.m_SourceLayerName.Data(), buildInfos.m_SourceLayerName.Length());
+		const char		*effectName = sourceEffect.Empty() ? "<unknown effect>" : sourceEffect.Data();
+		const char		*layerName = sourceLayer.Empty() ? "<unknown layer>" : sourceLayer.Data();
+
+		if (g_DxcModule == null)
+		{
+			CLog::Log(PK_ERROR, "Could not load dxcompiler.dll; GPU simulation cannot be baked. "
+					  "It must sit next to PK-UnityPlugin.dll in the package.");
+			outMessages.ThrowError("could not load dxcompiler.dll");
+			return false;
+		}
+
+		IDxcCompiler3	*compiler = null;
+
+		if (g_DxcCreateInstance == null ||
+			FAILED(g_DxcCreateInstance(CLSID_DxcCompiler, __uuidof(IDxcCompiler3), reinterpret_cast<void**>(&compiler))) ||
+			compiler == null)
+		{
+			CLog::Log(PK_ERROR, "dxcompiler.dll loaded but DxcCreateInstance(CLSID_DxcCompiler) failed.");
+			outMessages.ThrowError("could not create the DXC compiler instance");
+			return false;
+		}
+
+		TArray<LPCWSTR>	args;
+		bool			argsOk = true;
+
+		argsOk &= args.PushBack(L"-E").Valid();
+		argsOk &= args.PushBack(L"main").Valid();
+		argsOk &= args.PushBack(L"-T").Valid();
+		argsOk &= args.PushBack(L"cs_6_0").Valid();
+		argsOk &= args.PushBack(L"-WX").Valid();
+		argsOk &= args.PushBack(L"-Ges").Valid();
+		argsOk &= args.PushBack(L"-all_resources_bound").Valid();
+		if (debugInformation)
+		{
+			argsOk &= args.PushBack(L"-Od").Valid();
+			argsOk &= args.PushBack(L"-Zi").Valid();
+		}
+		else
+		{
+			argsOk &= args.PushBack(L"-O3").Valid();
+			argsOk &= args.PushBack(L"-Qstrip_debug").Valid();
+			argsOk &= args.PushBack(L"-Qstrip_reflect").Valid();
+		}
+
+		if (!PK_VERIFY(argsOk))
+		{
+			compiler->Release();
+			return false;
+		}
+
+		DxcBuffer	sourceBuffer;
+
+		sourceBuffer.Ptr = source.Data();
+		sourceBuffer.Size = source.Length();
+		sourceBuffer.Encoding = DXC_CP_UTF8;
+
+		IDxcResult		*compileResult = null;
+		const HRESULT	callResult = compiler->Compile(&sourceBuffer, args.RawDataPointer(), args.Count(), null,
+													   __uuidof(IDxcResult), reinterpret_cast<void**>(&compileResult));
+
+		if (FAILED(callResult) || compileResult == null)
+		{
+			CLog::Log(PK_ERROR, "IDxcCompiler3::Compile failed baking \"%s\" (layer \"%s\", hr=0x%08x)", effectName, layerName, (u32)callResult);
+			outMessages.ThrowError("IDxcCompiler3::Compile failed (hr=0x%08x)", (u32)callResult);
+			if (compileResult != null)
+				compileResult->Release();
+			compiler->Release();
+			return false;
+		}
+
+		IDxcBlobUtf8	*errors = null;
+		if (SUCCEEDED(compileResult->GetOutput(DXC_OUT_ERRORS, __uuidof(IDxcBlobUtf8), reinterpret_cast<void**>(&errors), null)) &&
+			errors != null)
+		{
+			if (errors->GetStringLength() > 0)
+				outRawCompilerOutput = CString(errors->GetStringPointer(), (u32)errors->GetStringLength());
+			errors->Release();
+		}
+
+		HRESULT	status = E_FAIL;
+		compileResult->GetStatus(&status);
+
+		IDxcBlob	*object = null;
+		if (SUCCEEDED(status))
+			compileResult->GetOutput(DXC_OUT_OBJECT, __uuidof(IDxcBlob), reinterpret_cast<void**>(&object), null);
+
+		bool	success = false;
+
+		if (FAILED(status) || object == null || object->GetBufferSize() == 0)
+		{
+			// DXC can fail without emitting anything, and CString::Data() is null when empty.
+			const char	*compilerOutput = outRawCompilerOutput.Data();
+			if (compilerOutput == null)
+				compilerOutput = "<no compiler output>";
+			CLog::Log(PK_ERROR, "DXC failed baking \"%s\" (layer \"%s\", hr=0x%08x):\n%s", effectName, layerName, (u32)status, compilerOutput);
+			outMessages.ThrowError("DXC compilation failed (hr=0x%08x): %s", (u32)status, compilerOutput);
+		}
+		else
+		{
+			const u32	size = (u32)object->GetBufferSize();
+
+			if (PK_VERIFY(outBytecode.Resize(size)))
+			{
+				Mem::Copy(outBytecode.RawDataPointer(), object->GetBufferPointer(), size);
+				success = true;
+			}
+		}
+
+		if (object != null)
+			object->Release();
+		compileResult->Release();
+		compiler->Release();
+		return success;
+	}
+#endif // (PK_GPU_D3D12 != 0)
 
 	//----------------------------------------------------------------------------
 
@@ -317,7 +512,9 @@ bool	SBakeContext::Init()
 	CAssetGeneratorVectorField_Constant::RegisterHandler();
 	CAssetGeneratorVectorField_Graph::RegisterHandler();
 
-	
+#if (PK_GPU_D3D12 != 0)
+	_DxcStartup();
+#endif
 	return true;
 }
 
@@ -381,6 +578,10 @@ void	SBakeContext::Destroy()
 	COvenBakeConfig_Base::UnregisterHandler();
 
 	UnbindSimInterfacesBaker(m_Cookery);
+
+#if (PK_GPU_D3D12 != 0)
+	_DxcShutdown();
+#endif
 }
 
 //----------------------------------------------------------------------------
@@ -715,7 +916,7 @@ void			CEffectBaker::Initialize()
 		return;
 
 	m_BakeContext.m_Cookery.AddOvenFlags(COven::Flags_BakeMemoryVersion);
-
+	
 	SetTargetPlatform(m_UnityPackSettings.m_TargetPlatformName, m_UnityPackSettings.m_QualitySettingsCount);
 	UpdateCookeryConfigFile();
 	_UpdateProjectSettings();
@@ -1080,37 +1281,96 @@ CString	CEffectBaker::GetTargetPlatform() const
 	return m_PlatformName == null ? "Editor" : m_PlatformName;
 }
 
-
 //----------------------------------------------------------------------------
+
 void	CEffectBaker::UpdateCookeryConfigFile()
 {
 	PBaseObjectFile	configFile = m_BakeContext.m_Cookery.m_BaseConfigFile;
 	if (configFile == null)
 		return;
 	
+	// Re-entered at runtime whenever m_EnableGPUSimulation toggles, so everything below must be
+	// idempotent: reuse the objects already on the config file rather than appending new ones.
+	POvenBakeConfig_Particle			particleConfig;
+	POvenBakeConfig_Texture				texGeneratorConfig;
+#if (PK_GPU_D3D12 != 0)
+	POvenBakeConfig_ParticleCompiler	d3d12Compiler;
+#endif
+
 	for (const PBaseObject &obj : configFile->ObjectList())
 	{
-		COvenBakeConfig_Particle *config = HBO::Cast<COvenBakeConfig_Particle>(obj);
-		if (config != null)
+		if (particleConfig == null)
 		{
-			if (m_ForceDeterminism)
-				config->SetCompilerSwitches("--determinism");
-			config->SetCompile(true);
-			config->SetRemoveEditorNodes(true);
-
-			config->SetSourceConfig(Bake_StandaloneSource);
-			config->SetBakeMode(/*m_BakeForStandalone ? COvenBakeConfig_HBO::EBakeMode::Bake_SaveAsBinary : */COvenBakeConfig_HBO::EBakeMode::Bake_SaveAsText);
-
-			// build versions
-			PopcornFX::COvenBakeConfig_Particle::_TypeOfBuildVersions	buildVersions;
-			buildVersions = m_TargetBuildVersions;
-			config->SetBuildVersions(buildVersions);
-
-			m_BakeConfigParticle = config;
-			continue;
+			COvenBakeConfig_Particle	*config = HBO::Cast<COvenBakeConfig_Particle>(obj);
+			if (config != null)
+			{
+				particleConfig = config;
+				continue;
+			}
 		}
+		if (texGeneratorConfig == null)
+		{
+			COvenBakeConfig_Texture		*texConfig = HBO::Cast<COvenBakeConfig_Texture>(obj);
+			if (texConfig != null && texConfig->BakeTarget() == "Unity_Cache")
+			{
+				texGeneratorConfig = texConfig;
+				continue;
+			}
+		}
+#if (PK_GPU_D3D12 != 0)
+		if (d3d12Compiler == null)
+		{
+			COvenBakeConfig_ParticleCompiler	*compiler = HBO::Cast<COvenBakeConfig_ParticleCompiler>(obj);
+			if (compiler != null && compiler->Target() == BackendTarget_D3D12)
+			{
+				d3d12Compiler = compiler;
+				continue;
+			}
+		}
+#endif
 	}
-	POvenBakeConfig_Texture	texGeneratorConfig = m_BakeContext.m_BakeContext->NewObject<COvenBakeConfig_Texture>(configFile.Get());
+
+	if (particleConfig != null)
+	{
+		if (m_ForceDeterminism)
+			particleConfig->SetCompilerSwitches("--determinism");
+		particleConfig->SetCompile(true);
+		particleConfig->SetRemoveEditorNodes(true);
+
+		particleConfig->SetSourceConfig(Bake_StandaloneSource);
+		particleConfig->SetBakeMode(/*m_BakeForStandalone ? COvenBakeConfig_HBO::EBakeMode::Bake_SaveAsBinary : */COvenBakeConfig_HBO::EBakeMode::Bake_SaveAsText);
+
+		// build versions
+		PopcornFX::COvenBakeConfig_Particle::_TypeOfBuildVersions	buildVersions;
+		buildVersions = m_TargetBuildVersions;
+		particleConfig->SetBuildVersions(buildVersions);
+
+		// Assigned on both branches: keeping the previous list would still bake D3D12 bytecode
+		// after the user disabled GPU sim.
+		COvenBakeConfig_Particle::_TypeOfBackendCompilers	backendCompilers;
+#if (PK_GPU_D3D12 != 0)
+		if (CRuntimeManager::Instance().m_PopcornFXRuntimeData != null &&
+			CRuntimeManager::Instance().m_PopcornFXRuntimeData->m_GPUSimulation)
+		{
+			if (d3d12Compiler == null)
+				d3d12Compiler = m_BakeContext.m_BakeContext->NewObject<COvenBakeConfig_ParticleCompiler>(configFile.Get());
+			if (PK_VERIFY(d3d12Compiler != null))
+			{
+				d3d12Compiler->SetTarget(BackendTarget_D3D12);
+				d3d12Compiler->m_CbBuildBytecode_Windows = COvenBakeConfig_ParticleCompiler::CbBuildBytecode(&_DXCCompileBytecode_D3D12);
+				PK_VERIFY(backendCompilers.PushBack(d3d12Compiler.Get()).Valid());
+			}
+		}
+#endif // (PK_GPU_D3D12 != 0)
+		particleConfig->SetBackendCompilers(backendCompilers);
+
+		m_BakeConfigParticle = particleConfig.Get();
+	}
+
+	if (texGeneratorConfig == null)
+		texGeneratorConfig = m_BakeContext.m_BakeContext->NewObject<COvenBakeConfig_Texture>(configFile.Get());
+	if (!PK_VERIFY(texGeneratorConfig != null))
+		return;
 	texGeneratorConfig->SetBakeTarget("Unity_Cache");
 	texGeneratorConfig->SetExtensionFilter("pktx");
 	texGeneratorConfig->SetExportFormat(COvenBakeConfig_Texture::ExportCodec_DDS);

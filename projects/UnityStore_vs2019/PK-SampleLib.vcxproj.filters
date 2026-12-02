@@ -22,6 +22,9 @@
     <Filter Include="Headers\PopcornStartup">
       <UniqueIdentifier>{E43B44DE-D035-6D30-B9A2-0341A53BD39C}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Headers\RenderCapture">
+      <UniqueIdentifier>{C4E0432C-304D-FF26-F940-9784656C218F}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Headers\RenderIntegrationRHI">
       <UniqueIdentifier>{77CE0E33-6389-FEDE-0C41-7729F8DA486F}</UniqueIdentifier>
     </Filter>
@@ -84,6 +87,9 @@
     </Filter>
     <Filter Include="Sources\PopcornStartup">
       <UniqueIdentifier>{ACB2F143-98AC-1A96-8119-B1A66DB28002}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Sources\RenderCapture">
+      <UniqueIdentifier>{8C9E39B3-F80A-F5AD-C1FE-8C0B2D2A1716}</UniqueIdentifier>
     </Filter>
     <Filter Include="Sources\RenderIntegrationRHI">
       <UniqueIdentifier>{3F3BFCE1-2BF6-EB8D-D4AD-64D8C047361E}</UniqueIdentifier>
@@ -537,6 +543,9 @@
     <ClInclude Include="..\..\SDK\Samples\External\imgui\stb_truetype.h">
       <Filter>_External\imgui</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\PK-Samples\PK-SampleLib\ApiContext\ApiContextFactory.h">
+      <Filter>Headers\ApiContext</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\SDK\Samples\PK-Samples\PK-SampleLib\ApiContext\D3D\D3D11Context.h">
       <Filter>Headers\ApiContext\D3D</Filter>
     </ClInclude>
@@ -632,6 +641,12 @@
     </ClInclude>
     <ClInclude Include="..\..\SDK\Samples\PK-Samples\PK-SampleLib\RHIRenderParticleSceneHelpers.h">
       <Filter>Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\PK-Samples\PK-SampleLib\RenderCapture\HeadlessApiContext.h">
+      <Filter>Headers\RenderCapture</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\SDK\Samples\PK-Samples\PK-SampleLib\RenderCapture\RenderCaptureRenderer.h">
+      <Filter>Headers\RenderCapture</Filter>
     </ClInclude>
     <ClInclude Include="..\..\SDK\Samples\PK-Samples\PK-SampleLib\RenderIntegrationRHI\FeatureRenderingSettings.h">
       <Filter>Headers\RenderIntegrationRHI</Filter>
@@ -779,6 +794,9 @@
     <ClCompile Include="..\..\SDK\Samples\External\imgui\imgui_draw.cpp">
       <Filter>_External\imgui</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\SDK\Samples\PK-Samples\PK-SampleLib\ApiContext\ApiContextFactory.cpp">
+      <Filter>Sources\ApiContext</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\SDK\Samples\PK-Samples\PK-SampleLib\ApiContext\D3D\D3D11Context.cpp">
       <Filter>Sources\ApiContext\D3D</Filter>
     </ClCompile>
@@ -835,6 +853,12 @@
     </ClCompile>
     <ClCompile Include="..\..\SDK\Samples\PK-Samples\PK-SampleLib\RHIRenderParticleSceneHelpers.cpp">
       <Filter>Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\SDK\Samples\PK-Samples\PK-SampleLib\RenderCapture\HeadlessApiContext.cpp">
+      <Filter>Sources\RenderCapture</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\SDK\Samples\PK-Samples\PK-SampleLib\RenderCapture\RenderCaptureRenderer.cpp">
+      <Filter>Sources\RenderCapture</Filter>
     </ClCompile>
     <ClCompile Include="..\..\SDK\Samples\PK-Samples\PK-SampleLib\RenderIntegrationRHI\FeatureRenderingSettings.cpp">
       <Filter>Sources\RenderIntegrationRHI</Filter>

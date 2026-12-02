@@ -105,6 +105,12 @@
     <ClInclude Include="..\..\Native\PKUnity_Log.h">
       <Filter>Headers</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\Native\PKUnity_MeshBaking.h">
+      <Filter>Headers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\Native\PKUnity_MeshResourceManager.h">
+      <Filter>Headers</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\Native\PKUnity_Plugins.h">
       <Filter>Headers</Filter>
     </ClInclude>
@@ -129,6 +135,9 @@
     <ClInclude Include="..\..\Native\RenderingIntegration\UnityBatchDrawer_Billboard_GPU.h">
       <Filter>Headers\RenderingIntegration</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\Native\RenderingIntegration\UnityBatchDrawer_Billboard_GPUStorage.h">
+      <Filter>Headers\RenderingIntegration</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\Native\RenderingIntegration\UnityBatchDrawer_Decal.h">
       <Filter>Headers\RenderingIntegration</Filter>
     </ClInclude>
@@ -141,6 +150,9 @@
     <ClInclude Include="..\..\Native\RenderingIntegration\UnityBatchDrawer_Mesh.h">
       <Filter>Headers\RenderingIntegration</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\Native\RenderingIntegration\UnityBatchDrawer_Mesh_GPUStorage.h">
+      <Filter>Headers\RenderingIntegration</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\Native\RenderingIntegration\UnityBatchDrawer_Ribbon.h">
       <Filter>Headers\RenderingIntegration</Filter>
     </ClInclude>
@@ -148,6 +160,9 @@
       <Filter>Headers\RenderingIntegration</Filter>
     </ClInclude>
     <ClInclude Include="..\..\Native\RenderingIntegration\UnityBatchDrawer_Triangle.h">
+      <Filter>Headers\RenderingIntegration</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\Native\RenderingIntegration\UnityGPUStorageBatch.h">
       <Filter>Headers\RenderingIntegration</Filter>
     </ClInclude>
     <ClInclude Include="..\..\Native\RenderingIntegration\UnityRendererCache.h">
@@ -302,10 +317,16 @@
     <ClCompile Include="..\..\Native\PKUnity_CImageResourceManager.cpp">
       <Filter>Sources</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\Native\PKUnity_CMeshResourceManager.cpp">
+      <Filter>Sources</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\Native\PKUnity_FileSystemController.cpp">
       <Filter>Sources</Filter>
     </ClCompile>
     <ClCompile Include="..\..\Native\PKUnity_Log.cpp">
+      <Filter>Sources</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Native\PKUnity_MeshBaking.cpp">
       <Filter>Sources</Filter>
     </ClCompile>
     <ClCompile Include="..\..\Native\PKUnity_Plugins.cpp">
@@ -332,6 +353,9 @@
     <ClCompile Include="..\..\Native\RenderingIntegration\UnityBatchDrawer_Billboard_GPU.cpp">
       <Filter>Sources\RenderingIntegration</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\Native\RenderingIntegration\UnityBatchDrawer_Billboard_GPUStorage.cpp">
+      <Filter>Sources\RenderingIntegration</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\Native\RenderingIntegration\UnityBatchDrawer_Decal.cpp">
       <Filter>Sources\RenderingIntegration</Filter>
     </ClCompile>
@@ -344,6 +368,9 @@
     <ClCompile Include="..\..\Native\RenderingIntegration\UnityBatchDrawer_Mesh.cpp">
       <Filter>Sources\RenderingIntegration</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\Native\RenderingIntegration\UnityBatchDrawer_Mesh_GPUStorage.cpp">
+      <Filter>Sources\RenderingIntegration</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\Native\RenderingIntegration\UnityBatchDrawer_Ribbon.cpp">
       <Filter>Sources\RenderingIntegration</Filter>
     </ClCompile>
@@ -351,6 +378,9 @@
       <Filter>Sources\RenderingIntegration</Filter>
     </ClCompile>
     <ClCompile Include="..\..\Native\RenderingIntegration\UnityBatchDrawer_Triangle.cpp">
+      <Filter>Sources\RenderingIntegration</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Native\RenderingIntegration\UnityGPUStorageBatch.cpp">
       <Filter>Sources\RenderingIntegration</Filter>
     </ClCompile>
     <ClCompile Include="..\..\Native\RenderingIntegration\UnityRendererCache.cpp">

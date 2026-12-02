@@ -36,6 +36,7 @@ private:
 	void				_OnRenderMediumActiveStateChanged(CParticleRenderMedium *renderMedium, bool active);
 	void				_ClearBuffers();
 	bool				_UpdateThread_IssueDrawCallDecal(const Drawers::SDecal_DrawRequest *decalRequest, CUnityRendererCache *rdrCache, u32 &totalParticleCount);
+	void				_UpdateThread_SetUnityMeshBounds(const PopcornFX::SRendererBatchDrawPass &drawPass);
 
 private:
 	TArray<SUnityMeshInfoPerView>	m_UnityMeshInfoPerViews;
@@ -50,9 +51,6 @@ private:
 	u32								m_IndexCount;
 	u32								m_ParticleCount;
 	u32								m_PrevParticleCount;
-
-	// Can we fill the buffer?
-	bool							m_MeshIsValid;
 
 	// --------------------------------------
 	// FINAL SOA TO AOS COPY:

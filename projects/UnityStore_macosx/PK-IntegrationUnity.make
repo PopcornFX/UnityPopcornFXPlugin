@@ -46,73 +46,73 @@ ifeq ($(config),debug_x64)
 TARGETDIR = ../../com.persistant-studios.popcornfx/Runtime/Plugins/x86_64
 TARGET = $(TARGETDIR)/PK-UnityPlugin.dylib
 OBJDIR = ../intermediate/UnityStore/GM/x64/Debug/PK-IntegrationUnity
-DEFINES += -D_DEBUG -DZ_PREFIX -DZ_HAVE_STDARG_H -DZ_HAVE_UNISTD_H -DMACOSX -DPK_USE_RENDER_HELPERS=1 -DPK_BUILD_WITH_VULKAN_SUPPORT=0 -DPK_BUILD_WITH_D3D11_SUPPORT=0 -DPK_BUILD_WITH_D3D12_SUPPORT=0 -DPK_BUILD_WITH_GLES_SUPPORT=0 -DPK_BUILD_WITH_GLES3_SUPPORT=0 -DPK_BUILD_WITH_METAL_SUPPORT=1 -DPK_BUILD_WITH_GNM_SUPPORT=0 -DPK_BUILD_WITH_AGC_SUPPORT=0 -DPK_BUILD_WITH_GL_SUPPORT=1 -DPK_BUILD_WITH_NVN_SUPPORT=0 -DPK_PRINTF_TO_CLOG -DGLEW_STATIC -DGL_GLEXT_PROTOTYPES -DPK_UNITY_EDITOR=1
+DEFINES += -D_DEBUG -DPK_COMPILER_BUILD_COMPILER_D3D12=1 -DZ_PREFIX -DZ_HAVE_STDARG_H -DZ_HAVE_UNISTD_H -DMACOSX -DPK_USE_RENDER_HELPERS=1 -DPK_BUILD_WITH_VULKAN_SUPPORT=0 -DPK_BUILD_WITH_D3D11_SUPPORT=0 -DPK_BUILD_WITH_D3D12_SUPPORT=0 -DPK_HAS_GPU=0 -DPK_GPU_D3D12=0 -DPK_BUILD_WITH_GLES_SUPPORT=0 -DPK_BUILD_WITH_GLES3_SUPPORT=0 -DPK_BUILD_WITH_METAL_SUPPORT=1 -DPK_BUILD_WITH_GNM_SUPPORT=0 -DPK_BUILD_WITH_AGC_SUPPORT=0 -DPK_BUILD_WITH_GL_SUPPORT=1 -DPK_BUILD_WITH_NVN_SUPPORT=0 -DPK_PRINTF_TO_CLOG -DGLEW_STATIC -DGL_GLEXT_PROTOTYPES -DPK_UNITY_EDITOR=1
 INCLUDES += -I../../ExternalLibs/Runtime -I../../ExternalLibs/Runtime/include -I../../ExternalLibs/Runtime/include/license/UnityStore -I../../ExternalLibs -I../../Native -I../../Native/precompiled -I../../Native/Common/PKFX -I../../ExternalLibs/pk_upgraderlib/include -I../../Native/Common/Gl -I../../Native/Common/GLES -I../../ExternalLibs/GL/include -I../../ExternalLibs/Runtime/libs/zlib-1.3.2
 ALL_CFLAGS += $(CFLAGS) $(ALL_CPPFLAGS) -m64 -Wshadow -Wundef -ffast-math -fno-omit-frame-pointer -fPIC -fno-strict-aliasing -g -msse2 -fvisibility=hidden -Wall -Wextra -Winvalid-pch -Wno-pragma-pack -fno-finite-math-only -fsigned-zeros -mrecip=!sqrt -ggdb -mfpmath=sse -target x86_64-apple-macos10.15 -iwithsysroot `xcrun --show-sdk-path` -fobjc-arc
 ALL_CXXFLAGS += $(CXXFLAGS) $(ALL_CPPFLAGS) -m64 -Wshadow -Wundef -ffast-math -fno-omit-frame-pointer -fPIC -fno-strict-aliasing -g -msse2 -fvisibility=hidden -Wall -Wextra -std=gnu++0x -fno-exceptions -fno-rtti -Winvalid-pch -Wno-pragma-pack -fno-finite-math-only -fsigned-zeros -mrecip=!sqrt -ggdb -mfpmath=sse -target x86_64-apple-macos10.15 -iwithsysroot `xcrun --show-sdk-path` -fobjc-arc
 LIBS += ../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_x64/libPK-UpgraderLib_d.a ../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_x64/libPK-AssetBakerLib_d.a -framework Cocoa -lPK-RenderHelpers_d -lPK-Plugin_CompilerBackend_CPU_VM_d -lPK-Plugin_CodecMesh_FBX_d -lPK-Plugin_CodecImage_PKIM_d -lPK-Plugin_CodecImage_DDS_d -lPK-Plugin_CodecImage_JPG_d -lPK-Plugin_CodecImage_PNG_d -lPK-Plugin_CodecImage_PVR_d -lPK-Plugin_CodecImage_TGA_d -lPK-Plugin_CodecImage_TIFF_d -lPK-Plugin_CodecImage_HDR_d -lPK-Plugin_CodecImage_EXR_d -lPK-ZLib_d -lPK-Plugin_CodecImage_PKM_d -lfbxsdk_d -lxml2 -lz -lPK-ParticlesToolbox_d -lPK-Runtime_d -liconv
 LDDEPS += ../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_x64/libPK-UpgraderLib_d.a ../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_x64/libPK-AssetBakerLib_d.a
-ALL_LDFLAGS += $(LDFLAGS) -L../../ExternalLibs/GL/lib/macosx -L../../ExternalLibs/CodecMesh_FBX/libs/macosx/legacy_clang -L../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_x64 -m64 -dynamiclib -Wl,-install_name,@rpath/PK-UnityPlugin.dylib -target x86_64-apple-macos10.15 -framework Cocoa -framework OpenGL -framework IOKit
+ALL_LDFLAGS += $(LDFLAGS) -L../../ExternalLibs/GL/lib/macosx -L../../ExternalLibs/CodecMesh_FBX/libs/macosx/legacy_clang -L../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_x64 -m64 -dynamiclib -Wl,-install_name,@rpath/PK-UnityPlugin.dylib -target x86_64-apple-macos10.15 -framework CoreFoundation -framework Cocoa -framework OpenGL -framework IOKit
 
 else ifeq ($(config),debug_arm64)
 TARGETDIR = ../../com.persistant-studios.popcornfx/Runtime/Plugins/ARM64
 TARGET = $(TARGETDIR)/PK-UnityPlugin.dylib
 OBJDIR = ../intermediate/UnityStore/GM/ARM64/Debug/PK-IntegrationUnity
-DEFINES += -D_DEBUG -DZ_PREFIX -DZ_HAVE_STDARG_H -DZ_HAVE_UNISTD_H -DMACOSX -DPK_USE_RENDER_HELPERS=1 -DPK_BUILD_WITH_VULKAN_SUPPORT=0 -DPK_BUILD_WITH_D3D11_SUPPORT=0 -DPK_BUILD_WITH_D3D12_SUPPORT=0 -DPK_BUILD_WITH_GLES_SUPPORT=0 -DPK_BUILD_WITH_GLES3_SUPPORT=0 -DPK_BUILD_WITH_METAL_SUPPORT=1 -DPK_BUILD_WITH_GNM_SUPPORT=0 -DPK_BUILD_WITH_AGC_SUPPORT=0 -DPK_BUILD_WITH_GL_SUPPORT=0 -DPK_BUILD_WITH_NVN_SUPPORT=0 -DPK_PRINTF_TO_CLOG -DGLEW_STATIC -DGL_GLEXT_PROTOTYPES -DPK_UNITY_EDITOR=1
+DEFINES += -D_DEBUG -DPK_COMPILER_BUILD_COMPILER_D3D12=1 -DZ_PREFIX -DZ_HAVE_STDARG_H -DZ_HAVE_UNISTD_H -DMACOSX -DPK_USE_RENDER_HELPERS=1 -DPK_BUILD_WITH_VULKAN_SUPPORT=0 -DPK_BUILD_WITH_D3D11_SUPPORT=0 -DPK_BUILD_WITH_D3D12_SUPPORT=0 -DPK_HAS_GPU=0 -DPK_GPU_D3D12=0 -DPK_BUILD_WITH_GLES_SUPPORT=0 -DPK_BUILD_WITH_GLES3_SUPPORT=0 -DPK_BUILD_WITH_METAL_SUPPORT=1 -DPK_BUILD_WITH_GNM_SUPPORT=0 -DPK_BUILD_WITH_AGC_SUPPORT=0 -DPK_BUILD_WITH_GL_SUPPORT=0 -DPK_BUILD_WITH_NVN_SUPPORT=0 -DPK_PRINTF_TO_CLOG -DGLEW_STATIC -DGL_GLEXT_PROTOTYPES -DPK_UNITY_EDITOR=1
 INCLUDES += -I../../ExternalLibs/Runtime -I../../ExternalLibs/Runtime/include -I../../ExternalLibs/Runtime/include/license/UnityStore -I../../ExternalLibs -I../../Native -I../../Native/precompiled -I../../Native/Common/PKFX -I../../ExternalLibs/pk_upgraderlib/include -I../../ExternalLibs/Runtime/libs/zlib-1.3.2
 ALL_CFLAGS += $(CFLAGS) $(ALL_CPPFLAGS) -Wshadow -Wundef -ffast-math -fno-omit-frame-pointer -fPIC -fno-strict-aliasing -g -fvisibility=hidden -Wall -Wextra -Winvalid-pch -Wno-pragma-pack -fno-finite-math-only -fsigned-zeros -mrecip=!sqrt -ggdb -target arm64-apple-macos12.0 -iwithsysroot `xcrun --show-sdk-path` -fobjc-arc
 ALL_CXXFLAGS += $(CXXFLAGS) $(ALL_CPPFLAGS) -Wshadow -Wundef -ffast-math -fno-omit-frame-pointer -fPIC -fno-strict-aliasing -g -fvisibility=hidden -Wall -Wextra -std=gnu++0x -fno-exceptions -fno-rtti -Winvalid-pch -Wno-pragma-pack -fno-finite-math-only -fsigned-zeros -mrecip=!sqrt -ggdb -target arm64-apple-macos12.0 -iwithsysroot `xcrun --show-sdk-path` -fobjc-arc
 LIBS += ../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_ARM64/libPK-UpgraderLib_d.a ../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_ARM64/libPK-AssetBakerLib_d.a -framework Cocoa -lPK-RenderHelpers_d -lPK-Plugin_CompilerBackend_CPU_VM_d -lPK-Plugin_CodecMesh_FBX_d -lPK-Plugin_CodecImage_PKIM_d -lPK-Plugin_CodecImage_DDS_d -lPK-Plugin_CodecImage_JPG_d -lPK-Plugin_CodecImage_PNG_d -lPK-Plugin_CodecImage_PVR_d -lPK-Plugin_CodecImage_TGA_d -lPK-Plugin_CodecImage_TIFF_d -lPK-Plugin_CodecImage_HDR_d -lPK-Plugin_CodecImage_EXR_d -lPK-ZLib_d -lPK-Plugin_CodecImage_PKM_d -lfbxsdk_d -lxml2 -lz -lPK-ParticlesToolbox_d -lPK-Runtime_d -liconv
 LDDEPS += ../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_ARM64/libPK-UpgraderLib_d.a ../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_ARM64/libPK-AssetBakerLib_d.a
-ALL_LDFLAGS += $(LDFLAGS) -L../../ExternalLibs/GL/lib/macosx -L../../ExternalLibs/CodecMesh_FBX/libs/macosx/clang -L../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_ARM64 -dynamiclib -Wl,-install_name,@rpath/PK-UnityPlugin.dylib -target arm64-apple-macos12.0 -framework Cocoa -framework OpenGL -framework IOKit
+ALL_LDFLAGS += $(LDFLAGS) -L../../ExternalLibs/GL/lib/macosx -L../../ExternalLibs/CodecMesh_FBX/libs/macosx/clang -L../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_ARM64 -dynamiclib -Wl,-install_name,@rpath/PK-UnityPlugin.dylib -target arm64-apple-macos12.0 -framework CoreFoundation -framework Cocoa -framework OpenGL -framework IOKit
 
 else ifeq ($(config),release_x64)
 TARGETDIR = ../../com.persistant-studios.popcornfx/Runtime/Plugins/x86_64
 TARGET = $(TARGETDIR)/PK-UnityPlugin.dylib
 OBJDIR = ../intermediate/UnityStore/GM/x64/Release/PK-IntegrationUnity
-DEFINES += -DNDEBUG -DZ_PREFIX -DZ_HAVE_STDARG_H -DZ_HAVE_UNISTD_H -DMACOSX -DPK_USE_RENDER_HELPERS=1 -DPK_BUILD_WITH_VULKAN_SUPPORT=0 -DPK_BUILD_WITH_D3D11_SUPPORT=0 -DPK_BUILD_WITH_D3D12_SUPPORT=0 -DPK_BUILD_WITH_GLES_SUPPORT=0 -DPK_BUILD_WITH_GLES3_SUPPORT=0 -DPK_BUILD_WITH_METAL_SUPPORT=1 -DPK_BUILD_WITH_GNM_SUPPORT=0 -DPK_BUILD_WITH_AGC_SUPPORT=0 -DPK_BUILD_WITH_GL_SUPPORT=1 -DPK_BUILD_WITH_NVN_SUPPORT=0 -DPK_PRINTF_TO_CLOG -DGLEW_STATIC -DGL_GLEXT_PROTOTYPES -DPK_UNITY_EDITOR=1
+DEFINES += -DNDEBUG -DPK_COMPILER_BUILD_COMPILER_D3D12=1 -DZ_PREFIX -DZ_HAVE_STDARG_H -DZ_HAVE_UNISTD_H -DMACOSX -DPK_USE_RENDER_HELPERS=1 -DPK_BUILD_WITH_VULKAN_SUPPORT=0 -DPK_BUILD_WITH_D3D11_SUPPORT=0 -DPK_BUILD_WITH_D3D12_SUPPORT=0 -DPK_HAS_GPU=0 -DPK_GPU_D3D12=0 -DPK_BUILD_WITH_GLES_SUPPORT=0 -DPK_BUILD_WITH_GLES3_SUPPORT=0 -DPK_BUILD_WITH_METAL_SUPPORT=1 -DPK_BUILD_WITH_GNM_SUPPORT=0 -DPK_BUILD_WITH_AGC_SUPPORT=0 -DPK_BUILD_WITH_GL_SUPPORT=1 -DPK_BUILD_WITH_NVN_SUPPORT=0 -DPK_PRINTF_TO_CLOG -DGLEW_STATIC -DGL_GLEXT_PROTOTYPES -DPK_UNITY_EDITOR=1
 INCLUDES += -I../../ExternalLibs/Runtime -I../../ExternalLibs/Runtime/include -I../../ExternalLibs/Runtime/include/license/UnityStore -I../../ExternalLibs -I../../Native -I../../Native/precompiled -I../../Native/Common/PKFX -I../../ExternalLibs/pk_upgraderlib/include -I../../Native/Common/Gl -I../../Native/Common/GLES -I../../ExternalLibs/GL/include -I../../ExternalLibs/Runtime/libs/zlib-1.3.2
 ALL_CFLAGS += $(CFLAGS) $(ALL_CPPFLAGS) -m64 -Wshadow -Wundef -ffast-math -fno-omit-frame-pointer -O3 -fPIC -fno-strict-aliasing -g -msse2 -fvisibility=hidden -Wall -Wextra -Winvalid-pch -Wno-pragma-pack -fno-finite-math-only -fsigned-zeros -mrecip=!sqrt -mfpmath=sse -target x86_64-apple-macos10.15 -iwithsysroot `xcrun --show-sdk-path` -fobjc-arc
 ALL_CXXFLAGS += $(CXXFLAGS) $(ALL_CPPFLAGS) -m64 -Wshadow -Wundef -ffast-math -fno-omit-frame-pointer -O3 -fPIC -fno-strict-aliasing -g -msse2 -fvisibility=hidden -Wall -Wextra -std=gnu++0x -fno-exceptions -fno-rtti -Winvalid-pch -Wno-pragma-pack -fno-finite-math-only -fsigned-zeros -mrecip=!sqrt -mfpmath=sse -target x86_64-apple-macos10.15 -iwithsysroot `xcrun --show-sdk-path` -fobjc-arc
 LIBS += ../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_x64/libPK-UpgraderLib_r.a ../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_x64/libPK-AssetBakerLib_r.a -framework Cocoa -lPK-RenderHelpers_r -lPK-Plugin_CompilerBackend_CPU_VM_r -lPK-Plugin_CodecMesh_FBX_r -lPK-Plugin_CodecImage_PKIM_r -lPK-Plugin_CodecImage_DDS_r -lPK-Plugin_CodecImage_JPG_r -lPK-Plugin_CodecImage_PNG_r -lPK-Plugin_CodecImage_PVR_r -lPK-Plugin_CodecImage_TGA_r -lPK-Plugin_CodecImage_TIFF_r -lPK-Plugin_CodecImage_HDR_r -lPK-Plugin_CodecImage_EXR_r -lPK-ZLib_r -lPK-Plugin_CodecImage_PKM_r -lfbxsdk_r -lxml2 -lz -lPK-ParticlesToolbox_r -lPK-Runtime_r -liconv
 LDDEPS += ../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_x64/libPK-UpgraderLib_r.a ../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_x64/libPK-AssetBakerLib_r.a
-ALL_LDFLAGS += $(LDFLAGS) -L../../ExternalLibs/GL/lib/macosx -L../../ExternalLibs/CodecMesh_FBX/libs/macosx/legacy_clang -L../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_x64 -m64 -dynamiclib -Wl,-install_name,@rpath/PK-UnityPlugin.dylib -target x86_64-apple-macos10.15 -framework Cocoa -framework OpenGL -framework IOKit
+ALL_LDFLAGS += $(LDFLAGS) -L../../ExternalLibs/GL/lib/macosx -L../../ExternalLibs/CodecMesh_FBX/libs/macosx/legacy_clang -L../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_x64 -m64 -dynamiclib -Wl,-install_name,@rpath/PK-UnityPlugin.dylib -target x86_64-apple-macos10.15 -framework CoreFoundation -framework Cocoa -framework OpenGL -framework IOKit
 
 else ifeq ($(config),release_arm64)
 TARGETDIR = ../../com.persistant-studios.popcornfx/Runtime/Plugins/ARM64
 TARGET = $(TARGETDIR)/PK-UnityPlugin.dylib
 OBJDIR = ../intermediate/UnityStore/GM/ARM64/Release/PK-IntegrationUnity
-DEFINES += -DNDEBUG -DZ_PREFIX -DZ_HAVE_STDARG_H -DZ_HAVE_UNISTD_H -DMACOSX -DPK_USE_RENDER_HELPERS=1 -DPK_BUILD_WITH_VULKAN_SUPPORT=0 -DPK_BUILD_WITH_D3D11_SUPPORT=0 -DPK_BUILD_WITH_D3D12_SUPPORT=0 -DPK_BUILD_WITH_GLES_SUPPORT=0 -DPK_BUILD_WITH_GLES3_SUPPORT=0 -DPK_BUILD_WITH_METAL_SUPPORT=1 -DPK_BUILD_WITH_GNM_SUPPORT=0 -DPK_BUILD_WITH_AGC_SUPPORT=0 -DPK_BUILD_WITH_GL_SUPPORT=0 -DPK_BUILD_WITH_NVN_SUPPORT=0 -DPK_PRINTF_TO_CLOG -DGLEW_STATIC -DGL_GLEXT_PROTOTYPES -DPK_UNITY_EDITOR=1
+DEFINES += -DNDEBUG -DPK_COMPILER_BUILD_COMPILER_D3D12=1 -DZ_PREFIX -DZ_HAVE_STDARG_H -DZ_HAVE_UNISTD_H -DMACOSX -DPK_USE_RENDER_HELPERS=1 -DPK_BUILD_WITH_VULKAN_SUPPORT=0 -DPK_BUILD_WITH_D3D11_SUPPORT=0 -DPK_BUILD_WITH_D3D12_SUPPORT=0 -DPK_HAS_GPU=0 -DPK_GPU_D3D12=0 -DPK_BUILD_WITH_GLES_SUPPORT=0 -DPK_BUILD_WITH_GLES3_SUPPORT=0 -DPK_BUILD_WITH_METAL_SUPPORT=1 -DPK_BUILD_WITH_GNM_SUPPORT=0 -DPK_BUILD_WITH_AGC_SUPPORT=0 -DPK_BUILD_WITH_GL_SUPPORT=0 -DPK_BUILD_WITH_NVN_SUPPORT=0 -DPK_PRINTF_TO_CLOG -DGLEW_STATIC -DGL_GLEXT_PROTOTYPES -DPK_UNITY_EDITOR=1
 INCLUDES += -I../../ExternalLibs/Runtime -I../../ExternalLibs/Runtime/include -I../../ExternalLibs/Runtime/include/license/UnityStore -I../../ExternalLibs -I../../Native -I../../Native/precompiled -I../../Native/Common/PKFX -I../../ExternalLibs/pk_upgraderlib/include -I../../ExternalLibs/Runtime/libs/zlib-1.3.2
 ALL_CFLAGS += $(CFLAGS) $(ALL_CPPFLAGS) -Wshadow -Wundef -ffast-math -fno-omit-frame-pointer -O3 -fPIC -fno-strict-aliasing -g -fvisibility=hidden -Wall -Wextra -Winvalid-pch -Wno-pragma-pack -fno-finite-math-only -fsigned-zeros -mrecip=!sqrt -target arm64-apple-macos12.0 -iwithsysroot `xcrun --show-sdk-path` -fobjc-arc
 ALL_CXXFLAGS += $(CXXFLAGS) $(ALL_CPPFLAGS) -Wshadow -Wundef -ffast-math -fno-omit-frame-pointer -O3 -fPIC -fno-strict-aliasing -g -fvisibility=hidden -Wall -Wextra -std=gnu++0x -fno-exceptions -fno-rtti -Winvalid-pch -Wno-pragma-pack -fno-finite-math-only -fsigned-zeros -mrecip=!sqrt -target arm64-apple-macos12.0 -iwithsysroot `xcrun --show-sdk-path` -fobjc-arc
 LIBS += ../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_ARM64/libPK-UpgraderLib_r.a ../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_ARM64/libPK-AssetBakerLib_r.a -framework Cocoa -lPK-RenderHelpers_r -lPK-Plugin_CompilerBackend_CPU_VM_r -lPK-Plugin_CodecMesh_FBX_r -lPK-Plugin_CodecImage_PKIM_r -lPK-Plugin_CodecImage_DDS_r -lPK-Plugin_CodecImage_JPG_r -lPK-Plugin_CodecImage_PNG_r -lPK-Plugin_CodecImage_PVR_r -lPK-Plugin_CodecImage_TGA_r -lPK-Plugin_CodecImage_TIFF_r -lPK-Plugin_CodecImage_HDR_r -lPK-Plugin_CodecImage_EXR_r -lPK-ZLib_r -lPK-Plugin_CodecImage_PKM_r -lfbxsdk_r -lxml2 -lz -lPK-ParticlesToolbox_r -lPK-Runtime_r -liconv
 LDDEPS += ../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_ARM64/libPK-UpgraderLib_r.a ../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_ARM64/libPK-AssetBakerLib_r.a
-ALL_LDFLAGS += $(LDFLAGS) -L../../ExternalLibs/GL/lib/macosx -L../../ExternalLibs/CodecMesh_FBX/libs/macosx/clang -L../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_ARM64 -dynamiclib -Wl,-install_name,@rpath/PK-UnityPlugin.dylib -target arm64-apple-macos12.0 -framework Cocoa -framework OpenGL -framework IOKit
+ALL_LDFLAGS += $(LDFLAGS) -L../../ExternalLibs/GL/lib/macosx -L../../ExternalLibs/CodecMesh_FBX/libs/macosx/clang -L../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_ARM64 -dynamiclib -Wl,-install_name,@rpath/PK-UnityPlugin.dylib -target arm64-apple-macos12.0 -framework CoreFoundation -framework Cocoa -framework OpenGL -framework IOKit
 
 else ifeq ($(config),retail_x64)
 TARGETDIR = ../../com.persistant-studios.popcornfx/Runtime/Plugins/x86_64
 TARGET = $(TARGETDIR)/PK-UnityPlugin.dylib
 OBJDIR = ../intermediate/UnityStore/GM/x64/Retail/PK-IntegrationUnity
-DEFINES += -DNDEBUG -DPK_RETAIL -DZ_PREFIX -DZ_HAVE_STDARG_H -DZ_HAVE_UNISTD_H -DMACOSX -DPK_USE_RENDER_HELPERS=1 -DPK_BUILD_WITH_VULKAN_SUPPORT=0 -DPK_BUILD_WITH_D3D11_SUPPORT=0 -DPK_BUILD_WITH_D3D12_SUPPORT=0 -DPK_BUILD_WITH_GLES_SUPPORT=0 -DPK_BUILD_WITH_GLES3_SUPPORT=0 -DPK_BUILD_WITH_METAL_SUPPORT=1 -DPK_BUILD_WITH_GNM_SUPPORT=0 -DPK_BUILD_WITH_AGC_SUPPORT=0 -DPK_BUILD_WITH_GL_SUPPORT=1 -DPK_BUILD_WITH_NVN_SUPPORT=0 -DPK_PRINTF_TO_CLOG -DGLEW_STATIC -DGL_GLEXT_PROTOTYPES -DPK_UNITY_EDITOR=1
+DEFINES += -DNDEBUG -DPK_RETAIL -DPK_COMPILER_BUILD_COMPILER_D3D12=1 -DZ_PREFIX -DZ_HAVE_STDARG_H -DZ_HAVE_UNISTD_H -DMACOSX -DPK_USE_RENDER_HELPERS=1 -DPK_BUILD_WITH_VULKAN_SUPPORT=0 -DPK_BUILD_WITH_D3D11_SUPPORT=0 -DPK_BUILD_WITH_D3D12_SUPPORT=0 -DPK_HAS_GPU=0 -DPK_GPU_D3D12=0 -DPK_BUILD_WITH_GLES_SUPPORT=0 -DPK_BUILD_WITH_GLES3_SUPPORT=0 -DPK_BUILD_WITH_METAL_SUPPORT=1 -DPK_BUILD_WITH_GNM_SUPPORT=0 -DPK_BUILD_WITH_AGC_SUPPORT=0 -DPK_BUILD_WITH_GL_SUPPORT=1 -DPK_BUILD_WITH_NVN_SUPPORT=0 -DPK_PRINTF_TO_CLOG -DGLEW_STATIC -DGL_GLEXT_PROTOTYPES -DPK_UNITY_EDITOR=1
 INCLUDES += -I../../ExternalLibs/Runtime -I../../ExternalLibs/Runtime/include -I../../ExternalLibs/Runtime/include/license/UnityStore -I../../ExternalLibs -I../../Native -I../../Native/precompiled -I../../Native/Common/PKFX -I../../ExternalLibs/pk_upgraderlib/include -I../../Native/Common/Gl -I../../Native/Common/GLES -I../../ExternalLibs/GL/include -I../../ExternalLibs/Runtime/libs/zlib-1.3.2
 ALL_CFLAGS += $(CFLAGS) $(ALL_CPPFLAGS) -m64 -Wshadow -Wundef -ffast-math -fomit-frame-pointer -O3 -fPIC -fno-strict-aliasing -msse2 -fvisibility=hidden -Wall -Wextra -Winvalid-pch -Wno-pragma-pack -fno-finite-math-only -fsigned-zeros -mrecip=!sqrt -mfpmath=sse -target x86_64-apple-macos10.15 -iwithsysroot `xcrun --show-sdk-path` -fobjc-arc
 ALL_CXXFLAGS += $(CXXFLAGS) $(ALL_CPPFLAGS) -m64 -Wshadow -Wundef -ffast-math -fomit-frame-pointer -O3 -fPIC -fno-strict-aliasing -msse2 -fvisibility=hidden -Wall -Wextra -std=gnu++0x -fno-exceptions -fno-rtti -Winvalid-pch -Wno-pragma-pack -fno-finite-math-only -fsigned-zeros -mrecip=!sqrt -mfpmath=sse -target x86_64-apple-macos10.15 -iwithsysroot `xcrun --show-sdk-path` -fobjc-arc
 LIBS += ../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_x64/libPK-UpgraderLib_s.a -framework Cocoa -lPK-RenderHelpers_s -lPK-Plugin_CompilerBackend_CPU_VM_s -lPK-Plugin_CodecMesh_FBX_s -lPK-Plugin_CodecImage_PKIM_s -lPK-Plugin_CodecImage_DDS_s -lPK-Plugin_CodecImage_JPG_s -lPK-Plugin_CodecImage_PNG_s -lPK-Plugin_CodecImage_PVR_s -lPK-Plugin_CodecImage_TGA_s -lPK-Plugin_CodecImage_TIFF_s -lPK-Plugin_CodecImage_HDR_s -lPK-Plugin_CodecImage_EXR_s -lPK-ZLib_s -lPK-Plugin_CodecImage_PKM_s -lfbxsdk_r -lxml2 -lz -lPK-ParticlesToolbox_s -lPK-Runtime_s -liconv
 LDDEPS += ../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_x64/libPK-UpgraderLib_s.a
-ALL_LDFLAGS += $(LDFLAGS) -L../../ExternalLibs/GL/lib/macosx -L../../ExternalLibs/CodecMesh_FBX/libs/macosx/legacy_clang -L../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_x64 -m64 -dynamiclib -Wl,-install_name,@rpath/PK-UnityPlugin.dylib -target x86_64-apple-macos10.15 -framework Cocoa -framework OpenGL -framework IOKit
+ALL_LDFLAGS += $(LDFLAGS) -L../../ExternalLibs/GL/lib/macosx -L../../ExternalLibs/CodecMesh_FBX/libs/macosx/legacy_clang -L../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_x64 -m64 -dynamiclib -Wl,-install_name,@rpath/PK-UnityPlugin.dylib -target x86_64-apple-macos10.15 -framework CoreFoundation -framework Cocoa -framework OpenGL -framework IOKit
 
 else ifeq ($(config),retail_arm64)
 TARGETDIR = ../../com.persistant-studios.popcornfx/Runtime/Plugins/ARM64
 TARGET = $(TARGETDIR)/PK-UnityPlugin.dylib
 OBJDIR = ../intermediate/UnityStore/GM/ARM64/Retail/PK-IntegrationUnity
-DEFINES += -DNDEBUG -DPK_RETAIL -DZ_PREFIX -DZ_HAVE_STDARG_H -DZ_HAVE_UNISTD_H -DMACOSX -DPK_USE_RENDER_HELPERS=1 -DPK_BUILD_WITH_VULKAN_SUPPORT=0 -DPK_BUILD_WITH_D3D11_SUPPORT=0 -DPK_BUILD_WITH_D3D12_SUPPORT=0 -DPK_BUILD_WITH_GLES_SUPPORT=0 -DPK_BUILD_WITH_GLES3_SUPPORT=0 -DPK_BUILD_WITH_METAL_SUPPORT=1 -DPK_BUILD_WITH_GNM_SUPPORT=0 -DPK_BUILD_WITH_AGC_SUPPORT=0 -DPK_BUILD_WITH_GL_SUPPORT=0 -DPK_BUILD_WITH_NVN_SUPPORT=0 -DPK_PRINTF_TO_CLOG -DGLEW_STATIC -DGL_GLEXT_PROTOTYPES -DPK_UNITY_EDITOR=1
+DEFINES += -DNDEBUG -DPK_RETAIL -DPK_COMPILER_BUILD_COMPILER_D3D12=1 -DZ_PREFIX -DZ_HAVE_STDARG_H -DZ_HAVE_UNISTD_H -DMACOSX -DPK_USE_RENDER_HELPERS=1 -DPK_BUILD_WITH_VULKAN_SUPPORT=0 -DPK_BUILD_WITH_D3D11_SUPPORT=0 -DPK_BUILD_WITH_D3D12_SUPPORT=0 -DPK_HAS_GPU=0 -DPK_GPU_D3D12=0 -DPK_BUILD_WITH_GLES_SUPPORT=0 -DPK_BUILD_WITH_GLES3_SUPPORT=0 -DPK_BUILD_WITH_METAL_SUPPORT=1 -DPK_BUILD_WITH_GNM_SUPPORT=0 -DPK_BUILD_WITH_AGC_SUPPORT=0 -DPK_BUILD_WITH_GL_SUPPORT=0 -DPK_BUILD_WITH_NVN_SUPPORT=0 -DPK_PRINTF_TO_CLOG -DGLEW_STATIC -DGL_GLEXT_PROTOTYPES -DPK_UNITY_EDITOR=1
 INCLUDES += -I../../ExternalLibs/Runtime -I../../ExternalLibs/Runtime/include -I../../ExternalLibs/Runtime/include/license/UnityStore -I../../ExternalLibs -I../../Native -I../../Native/precompiled -I../../Native/Common/PKFX -I../../ExternalLibs/pk_upgraderlib/include -I../../ExternalLibs/Runtime/libs/zlib-1.3.2
 ALL_CFLAGS += $(CFLAGS) $(ALL_CPPFLAGS) -Wshadow -Wundef -ffast-math -fomit-frame-pointer -O3 -fPIC -fno-strict-aliasing -fvisibility=hidden -Wall -Wextra -Winvalid-pch -Wno-pragma-pack -fno-finite-math-only -fsigned-zeros -mrecip=!sqrt -target arm64-apple-macos12.0 -iwithsysroot `xcrun --show-sdk-path` -fobjc-arc
 ALL_CXXFLAGS += $(CXXFLAGS) $(ALL_CPPFLAGS) -Wshadow -Wundef -ffast-math -fomit-frame-pointer -O3 -fPIC -fno-strict-aliasing -fvisibility=hidden -Wall -Wextra -std=gnu++0x -fno-exceptions -fno-rtti -Winvalid-pch -Wno-pragma-pack -fno-finite-math-only -fsigned-zeros -mrecip=!sqrt -target arm64-apple-macos12.0 -iwithsysroot `xcrun --show-sdk-path` -fobjc-arc
 LIBS += ../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_ARM64/libPK-UpgraderLib_s.a -framework Cocoa -lPK-RenderHelpers_s -lPK-Plugin_CompilerBackend_CPU_VM_s -lPK-Plugin_CodecMesh_FBX_s -lPK-Plugin_CodecImage_PKIM_s -lPK-Plugin_CodecImage_DDS_s -lPK-Plugin_CodecImage_JPG_s -lPK-Plugin_CodecImage_PNG_s -lPK-Plugin_CodecImage_PVR_s -lPK-Plugin_CodecImage_TGA_s -lPK-Plugin_CodecImage_TIFF_s -lPK-Plugin_CodecImage_HDR_s -lPK-Plugin_CodecImage_EXR_s -lPK-ZLib_s -lPK-Plugin_CodecImage_PKM_s -lfbxsdk_r -lxml2 -lz -lPK-ParticlesToolbox_s -lPK-Runtime_s -liconv
 LDDEPS += ../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_ARM64/libPK-UpgraderLib_s.a
-ALL_LDFLAGS += $(LDFLAGS) -L../../ExternalLibs/GL/lib/macosx -L../../ExternalLibs/CodecMesh_FBX/libs/macosx/clang -L../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_ARM64 -dynamiclib -Wl,-install_name,@rpath/PK-UnityPlugin.dylib -target arm64-apple-macos12.0 -framework Cocoa -framework OpenGL -framework IOKit
+ALL_LDFLAGS += $(LDFLAGS) -L../../ExternalLibs/GL/lib/macosx -L../../ExternalLibs/CodecMesh_FBX/libs/macosx/clang -L../../ExternalLibs/Runtime/bin/UnityStore/gmake_macosx_ARM64 -dynamiclib -Wl,-install_name,@rpath/PK-UnityPlugin.dylib -target arm64-apple-macos12.0 -framework CoreFoundation -framework Cocoa -framework OpenGL -framework IOKit
 
 #else
 #  $(error "invalid configuration $(config)")
@@ -143,11 +143,12 @@ GENERATED += $(OBJDIR)/FxEffect.o
 GENERATED += $(OBJDIR)/FxStartup.o
 GENERATED += $(OBJDIR)/ILoopbackCapture.o
 GENERATED += $(OBJDIR)/ManagedToNative.o
-GENERATED += $(OBJDIR)/MeshBaking.o
 GENERATED += $(OBJDIR)/NativeToManaged.o
 GENERATED += $(OBJDIR)/PKUnity_CImageResourceManager.o
+GENERATED += $(OBJDIR)/PKUnity_CMeshResourceManager.o
 GENERATED += $(OBJDIR)/PKUnity_FileSystemController.o
 GENERATED += $(OBJDIR)/PKUnity_Log.o
+GENERATED += $(OBJDIR)/PKUnity_MeshBaking.o
 GENERATED += $(OBJDIR)/PKUnity_Plugins.o
 GENERATED += $(OBJDIR)/PKUnity_Profiler.o
 GENERATED += $(OBJDIR)/PKUnity_Scene.o
@@ -162,13 +163,16 @@ GENERATED += $(OBJDIR)/RenderAPI_VulkanData.o
 GENERATED += $(OBJDIR)/RuntimeManager.o
 GENERATED += $(OBJDIR)/UnityBatchDrawer_Billboard.o
 GENERATED += $(OBJDIR)/UnityBatchDrawer_Billboard_GPU.o
+GENERATED += $(OBJDIR)/UnityBatchDrawer_Billboard_GPUStorage.o
 GENERATED += $(OBJDIR)/UnityBatchDrawer_Decal.o
 GENERATED += $(OBJDIR)/UnityBatchDrawer_Helper.o
 GENERATED += $(OBJDIR)/UnityBatchDrawer_Light.o
 GENERATED += $(OBJDIR)/UnityBatchDrawer_Mesh.o
+GENERATED += $(OBJDIR)/UnityBatchDrawer_Mesh_GPUStorage.o
 GENERATED += $(OBJDIR)/UnityBatchDrawer_Ribbon.o
 GENERATED += $(OBJDIR)/UnityBatchDrawer_Sound.o
 GENERATED += $(OBJDIR)/UnityBatchDrawer_Triangle.o
+GENERATED += $(OBJDIR)/UnityGPUStorageBatch.o
 GENERATED += $(OBJDIR)/UnityRendererCache.o
 GENERATED += $(OBJDIR)/precompiled.o
 GENERATED += $(OBJDIR)/unzip.o
@@ -185,11 +189,12 @@ OBJECTS += $(OBJDIR)/FxEffect.o
 OBJECTS += $(OBJDIR)/FxStartup.o
 OBJECTS += $(OBJDIR)/ILoopbackCapture.o
 OBJECTS += $(OBJDIR)/ManagedToNative.o
-OBJECTS += $(OBJDIR)/MeshBaking.o
 OBJECTS += $(OBJDIR)/NativeToManaged.o
 OBJECTS += $(OBJDIR)/PKUnity_CImageResourceManager.o
+OBJECTS += $(OBJDIR)/PKUnity_CMeshResourceManager.o
 OBJECTS += $(OBJDIR)/PKUnity_FileSystemController.o
 OBJECTS += $(OBJDIR)/PKUnity_Log.o
+OBJECTS += $(OBJDIR)/PKUnity_MeshBaking.o
 OBJECTS += $(OBJDIR)/PKUnity_Plugins.o
 OBJECTS += $(OBJDIR)/PKUnity_Profiler.o
 OBJECTS += $(OBJDIR)/PKUnity_Scene.o
@@ -204,13 +209,16 @@ OBJECTS += $(OBJDIR)/RenderAPI_VulkanData.o
 OBJECTS += $(OBJDIR)/RuntimeManager.o
 OBJECTS += $(OBJDIR)/UnityBatchDrawer_Billboard.o
 OBJECTS += $(OBJDIR)/UnityBatchDrawer_Billboard_GPU.o
+OBJECTS += $(OBJDIR)/UnityBatchDrawer_Billboard_GPUStorage.o
 OBJECTS += $(OBJDIR)/UnityBatchDrawer_Decal.o
 OBJECTS += $(OBJDIR)/UnityBatchDrawer_Helper.o
 OBJECTS += $(OBJDIR)/UnityBatchDrawer_Light.o
 OBJECTS += $(OBJDIR)/UnityBatchDrawer_Mesh.o
+OBJECTS += $(OBJDIR)/UnityBatchDrawer_Mesh_GPUStorage.o
 OBJECTS += $(OBJDIR)/UnityBatchDrawer_Ribbon.o
 OBJECTS += $(OBJDIR)/UnityBatchDrawer_Sound.o
 OBJECTS += $(OBJDIR)/UnityBatchDrawer_Triangle.o
+OBJECTS += $(OBJDIR)/UnityGPUStorageBatch.o
 OBJECTS += $(OBJDIR)/UnityRendererCache.o
 OBJECTS += $(OBJDIR)/precompiled.o
 OBJECTS += $(OBJDIR)/unzip.o
@@ -329,9 +337,6 @@ $(OBJDIR)/EditorNativeToManaged.o: ../../Native/EditorOnly/EditorNativeToManaged
 $(OBJDIR)/FileWatcher.o: ../../Native/EditorOnly/FileWatcher.cpp
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
-$(OBJDIR)/MeshBaking.o: ../../Native/EditorOnly/MeshBaking.cpp
-	@echo "$(notdir $<)"
-	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
 $(OBJDIR)/PackFxExplorer.o: ../../Native/EditorOnly/PackFxExplorer.cpp
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
@@ -365,10 +370,16 @@ $(OBJDIR)/NativeToManaged.o: ../../Native/NativeToManaged.cpp
 $(OBJDIR)/PKUnity_CImageResourceManager.o: ../../Native/PKUnity_CImageResourceManager.cpp
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
+$(OBJDIR)/PKUnity_CMeshResourceManager.o: ../../Native/PKUnity_CMeshResourceManager.cpp
+	@echo "$(notdir $<)"
+	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
 $(OBJDIR)/PKUnity_FileSystemController.o: ../../Native/PKUnity_FileSystemController.cpp
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
 $(OBJDIR)/PKUnity_Log.o: ../../Native/PKUnity_Log.cpp
+	@echo "$(notdir $<)"
+	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
+$(OBJDIR)/PKUnity_MeshBaking.o: ../../Native/PKUnity_MeshBaking.cpp
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
 $(OBJDIR)/PKUnity_Plugins.o: ../../Native/PKUnity_Plugins.cpp
@@ -395,6 +406,9 @@ $(OBJDIR)/UnityBatchDrawer_Billboard.o: ../../Native/RenderingIntegration/UnityB
 $(OBJDIR)/UnityBatchDrawer_Billboard_GPU.o: ../../Native/RenderingIntegration/UnityBatchDrawer_Billboard_GPU.cpp
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
+$(OBJDIR)/UnityBatchDrawer_Billboard_GPUStorage.o: ../../Native/RenderingIntegration/UnityBatchDrawer_Billboard_GPUStorage.cpp
+	@echo "$(notdir $<)"
+	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
 $(OBJDIR)/UnityBatchDrawer_Decal.o: ../../Native/RenderingIntegration/UnityBatchDrawer_Decal.cpp
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
@@ -407,6 +421,9 @@ $(OBJDIR)/UnityBatchDrawer_Light.o: ../../Native/RenderingIntegration/UnityBatch
 $(OBJDIR)/UnityBatchDrawer_Mesh.o: ../../Native/RenderingIntegration/UnityBatchDrawer_Mesh.cpp
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
+$(OBJDIR)/UnityBatchDrawer_Mesh_GPUStorage.o: ../../Native/RenderingIntegration/UnityBatchDrawer_Mesh_GPUStorage.cpp
+	@echo "$(notdir $<)"
+	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
 $(OBJDIR)/UnityBatchDrawer_Ribbon.o: ../../Native/RenderingIntegration/UnityBatchDrawer_Ribbon.cpp
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
@@ -414,6 +431,9 @@ $(OBJDIR)/UnityBatchDrawer_Sound.o: ../../Native/RenderingIntegration/UnityBatch
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
 $(OBJDIR)/UnityBatchDrawer_Triangle.o: ../../Native/RenderingIntegration/UnityBatchDrawer_Triangle.cpp
+	@echo "$(notdir $<)"
+	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
+$(OBJDIR)/UnityGPUStorageBatch.o: ../../Native/RenderingIntegration/UnityGPUStorageBatch.cpp
 	@echo "$(notdir $<)"
 	$(SILENT) $(CXX) -include $(PCH_PLACEHOLDER) $(PERFILE_FLAGS_0) $(FORCE_INCLUDE) -o "$@" -MF "$(@:%.o=%.d)" -c "$<"
 $(OBJDIR)/UnityRendererCache.o: ../../Native/RenderingIntegration/UnityRendererCache.cpp

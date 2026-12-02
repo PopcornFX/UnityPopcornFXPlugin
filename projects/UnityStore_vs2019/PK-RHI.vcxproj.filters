@@ -28,9 +28,6 @@
     <Filter Include="Headers\D3DCommon">
       <UniqueIdentifier>{34D71975-A0ED-170B-E964-A32C55BAE892}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Headers\_Private">
-      <UniqueIdentifier>{2A0082BF-16F9-A011-3F2B-86962B83801D}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Headers\details">
       <UniqueIdentifier>{36B8AD3B-A243-1B00-AB54-9EF4175F7700}</UniqueIdentifier>
     </Filter>
@@ -548,9 +545,6 @@
     </ClInclude>
     <ClInclude Include="..\..\ExternalLibs\Runtime\pk_rhi\src\D3D12\pv_D3D12.h">
       <Filter>Sources\D3D12</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\ExternalLibs\Runtime\pk_rhi\src\include\pv_ApiTester.h">
-      <Filter>Headers\_Private</Filter>
     </ClInclude>
     <ClInclude Include="..\..\ExternalLibs\Runtime\pk_rhi\src\null\pv_Null.h">
       <Filter>Sources\null</Filter>

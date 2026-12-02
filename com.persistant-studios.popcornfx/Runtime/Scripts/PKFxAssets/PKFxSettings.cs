@@ -291,20 +291,51 @@ namespace PopcornFX
 			}
 		}
 
+		// Unlike MaterialFactory, returns null when nothing is assigned.
+		public static PKFxMaterialFactory AssignedMaterialFactory
+		{
+			get { return Instance.m_MaterialFactory; }
+		}
+
 		public static PKFxMaterialFactory MaterialFactory
 		{
 			get
 			{
-				if (Instance.m_MaterialFactory == null)
-				{
-					PKFxMaterialFactoryDefault materialFactoryDefault = PKFxMaterialFactoryDefault.CreateMaterialFactoryDefaultAsset();
-
-					Instance.m_MaterialFactory = materialFactoryDefault;
-				}
-				return Instance.m_MaterialFactory;
+				if (Instance.m_MaterialFactory != null)
+					return Instance.m_MaterialFactory;
+				return _GetFallbackMaterialFactory();
 			}
 			set { Instance.m_MaterialFactory = value; }
 		}
+
+		private static PKFxMaterialFactoryDefault g_FallbackMaterialFactory = null;
+
+		// Kept in memory: this can run during domain reload, before the asset database is
+		// usable, so it must never create an asset.
+		private static PKFxMaterialFactory _GetFallbackMaterialFactory()
+		{
+			if (g_FallbackMaterialFactory == null)
+			{
+				g_FallbackMaterialFactory = CreateInstance<PKFxMaterialFactoryDefault>();
+				g_FallbackMaterialFactory.hideFlags = HideFlags.HideAndDontSave;
+				g_FallbackMaterialFactory.SetupFallBackFeatureBinding();
+#if UNITY_EDITOR
+				AssemblyReloadEvents.beforeAssemblyReload += _DestroyFallbackMaterialFactory;
+#endif
+				Debug.LogError("[PopcornFX] No material factory assigned to the PopcornFX settings, falling back to the default one. Open Project Settings > PopcornFX Plugin to fix it.");
+			}
+			return g_FallbackMaterialFactory;
+		}
+
+#if UNITY_EDITOR
+		private static void _DestroyFallbackMaterialFactory()
+		{
+			AssemblyReloadEvents.beforeAssemblyReload -= _DestroyFallbackMaterialFactory;
+			if (g_FallbackMaterialFactory != null)
+				DestroyImmediate(g_FallbackMaterialFactory);
+			g_FallbackMaterialFactory = null;
+		}
+#endif
 
 		public static bool EnableSoftParticles
 		{
@@ -597,6 +628,7 @@ namespace PopcornFX
 		// Feature Set
 
 		[SerializeField] private bool m_UseGPUBillboarding = false;
+		[SerializeField] private bool m_EnableGPUSimulation = false;
 		[SerializeField] private bool m_EnableLocalizedPages = true;
 		[SerializeField] private bool m_EnableLocalizedByDefault = false;
 
@@ -612,6 +644,12 @@ namespace PopcornFX
 		{
 			get { return Instance.m_UseGPUBillboarding; }
 			set { Instance.m_UseGPUBillboarding = value; }
+		}
+
+		public static bool EnableGPUSimulation
+		{
+			get { return Instance.m_EnableGPUSimulation; }
+			set { Instance.m_EnableGPUSimulation = value; }
 		}
 
 		public static bool EnableLocalizedPages
@@ -657,6 +695,29 @@ namespace PopcornFX
 		{
 			get { return Instance.m_BlurFactor; }
 			set { Instance.m_BlurFactor = value; }
+		}
+
+		[SerializeField]
+		[HideInInspector]
+		[Tooltip("URP only. Strength of the distortion particles, written into the materials when effects are imported.")]
+		public float m_DistortionFactor = 0.2f;
+		[HideInInspector]
+		public static float DistortionFactor
+		{
+			get { return Instance.m_DistortionFactor; }
+			set { Instance.m_DistortionFactor = value; }
+		}
+
+		[SerializeField]
+		[HideInInspector]
+		[Tooltip("URP only. Distortion particles are drawn after all the transparent objects by the PopcornFX distortion renderer feature, so they distort them too. Written into the materials when effects are imported.")]
+		// false so settings saved before this field keep the old behavior; PKFxStep_SettingsAsset turns it on for new projects.
+		private bool m_URPDistortionAfterTransparents = false;
+		[HideInInspector]
+		public static bool URPDistortionAfterTransparents
+		{
+			get { return Instance.m_URPDistortionAfterTransparents; }
+			set { Instance.m_URPDistortionAfterTransparents = value; }
 		}
 
 		// Debug
@@ -734,21 +795,30 @@ namespace PopcornFX
 			}
 		}
 
+		// Relative to "Assets", leading slash, no trailing slash: the plugin builds asset paths
+		// as "Assets" + UnityPackFxPath.
 		public static string UnityPackFxPath
 		{
 			get { return Instance.m_UnityPackFxPath; }
 			set
 			{
+#if UNITY_EDITOR
+				value = PKFxEditorFolderUtils.NormalizePackPath(value);
+#endif
 				if (value.CompareTo(Instance.m_UnityPackFxPath) != 0)
 				{
 					Instance.m_UnityPackFxPath = value;
 #if UNITY_EDITOR
-					if (!AssetDatabase.IsValidFolder("Assets" + Instance.m_UnityPackFxPath + "/UnityMaterials"))
-						AssetDatabase.CreateFolder("Assets" + Instance.m_UnityPackFxPath, "UnityMaterials");
+					PKFxEditorFolderUtils.EnsureFolder(UnityPackFxRoot + "/UnityMaterials");
 					PKFxManager.StartupPopcornFileWatcher(EnableEffectHotreload);
 #endif
 				}
 			}
+		}
+
+		public static string UnityPackFxRoot
+		{
+			get { return "Assets" + Instance.m_UnityPackFxPath; }
 		}
 
 		public static bool EnableEffectHotreload
@@ -889,6 +959,8 @@ namespace PopcornFX
 		public void Setup()
 		{
 #if UNITY_EDITOR
+			// Projects set up with an older plugin can hold a denormalized pack path.
+			m_UnityPackFxPath = PKFxEditorFolderUtils.NormalizePackPath(m_UnityPackFxPath);
 			if (!string.IsNullOrEmpty(PopcornPackFxPath) && !Directory.Exists(PopcornPackFxPath))
 				Debug.Log("[PopcornFX] Valid Source Pack path is required to import your FXs", this);
 #endif

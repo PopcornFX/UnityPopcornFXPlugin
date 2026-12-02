@@ -126,6 +126,7 @@ namespace PopcornFX
 #endif
 			if (rendering.Length != 1)
 			{
+				Debug.LogWarning("[PopcornFX] Another PKFxRenderingPlugin is alive (" + rendering.Length + " found), disabling this one: effects in this scene will not update.", this);
 				gameObject.SetActive(false);
 				return;
 			}

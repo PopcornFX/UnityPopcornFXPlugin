@@ -132,6 +132,7 @@ extern "C"
 		float									m_InvSoftnessDistance;
 		float									m_AlphaClipThreshold;
 		ManagedBool								m_TransformUVs_RGBOnly;
+		CFloat2									m_TransformUVs_RotationCenter;
 
 		int										m_BillboardMode;
 		int										m_DrawOrder;
@@ -143,6 +144,8 @@ extern "C"
 
 		int										m_CameraID;
 		int										m_UID;
+
+		ManagedBool								m_GPUStorage;
 
 		SPopcornRendererDesc()
 		:	m_CustomName(null)
@@ -158,6 +161,7 @@ extern "C"
 		,	m_InvSoftnessDistance(0)
 		,	m_AlphaClipThreshold(0)
 		,	m_TransformUVs_RGBOnly(ManagedBool_False)
+		,	m_TransformUVs_RotationCenter(0.f)
 		,	m_BillboardMode(0)
 		,	m_DrawOrder(0)
 		,	m_LitRendering(null)
@@ -166,6 +170,7 @@ extern "C"
 		,	m_Dissolve(null)
 		,	m_CameraID(0)
 		,	m_UID(0)
+		,	m_GPUStorage(ManagedBool_False)
 		{
 		}
 
@@ -304,7 +309,10 @@ extern "C"
 		int							m_DrawOrder;
 
 		ManagedBool					m_TransformUVs_RGBOnly;
+		CFloat2						m_TransformUVs_RotationCenter;
 		ManagedBool					m_UseVertexColor;
+
+		ManagedBool					m_GPUStorage;
 
 		SMeshRendererDesc()
 			: m_CustomName(null)
@@ -331,7 +339,9 @@ extern "C"
 			, m_UID(0)
 			, m_DrawOrder(0)
 			, m_TransformUVs_RGBOnly(ManagedBool_False)
+			, m_TransformUVs_RotationCenter(0.f)
 			, m_UseVertexColor(ManagedBool_False)
+			, m_GPUStorage(ManagedBool_False)
 		{
 		}
 
@@ -365,6 +375,61 @@ extern "C"
 	{
 		CFloat3			m_Min;
 		CFloat3			m_Max;
+	};
+
+	// Bits of SGPUStorageFieldOffsets::m_Flags.
+	namespace	GPUStorageFlags
+	{
+		enum	EGPUStorageFlags
+		{
+			ScaleFloat3		= (1 << 0),	// mesh only: the scale stream is a CFloat3, not a float
+			EmissiveFloat3	= (1 << 1),	// the emissive stream is a CFloat3, not a CFloat4
+		};
+	}
+
+	// C# -> PKFxProceduralRendererGPU.SFieldOffsets.
+	struct	SGPUStorageFieldOffsets
+	{
+		int			m_ParticleStrideBytes;
+		int			m_PositionOffset;
+		int			m_SizeOffset;
+		int			m_Size2Offset;
+		int			m_RotationOffset;
+		int			m_AxisOffset;					// Axis0: forward/velocity for AxisAligned*, in-plane forward for PlaneAligned
+		int			m_Axis1Offset;					// Axis1: plane normal (only used by PlaneAligned)
+		int			m_ColorOffset;
+		int			m_EmissiveOffset;				// CFloat3 or CFloat4 per particle, see GPUStorageFlags::EmissiveFloat3
+		int			m_AlphaCursorOffset;
+		int			m_TextureIdOffset;
+		int			m_UVScaleOffset;				// float2 per particle (TransformUVs)
+		int			m_UVOffsetOffset;				// float2 per particle (TransformUVs)
+		int			m_UVRotateOffset;				// float  per particle, radians (TransformUVs)
+
+		// Mesh only:
+		int			m_ScaleOffset;					// float or float3 per particle, see GPUStorageFlags::ScaleFloat3
+		int			m_OrientationOffset;			// quaternion (float4) per particle
+		int			m_EnabledOffset;				// renderer 'Enabled' pin, one u32 per particle
+		int			m_Flags;						// GPUStorageFlags
+
+		int			m_ParticleCount;				// particles copied for the frame: the live count drawn never exceeds it
+		int			m_Padding0;
+	};
+	PK_STATIC_ASSERT(sizeof(SGPUStorageFieldOffsets) % 16 == 0);
+
+	struct	SGPUStorageBufferDesc
+	{
+		// In:
+		int						m_SlotCount;				// slot table entries
+		int						m_TotalSOAByteSize;			// shared SOA buffer
+		int						m_BillboardInfoCount;		// in 8-byte elements
+		int						m_AtlasInfoCount;			// in 16-byte elements
+
+		// Out:
+		void					*m_SOAResource;				// ID3D12Resource*, shared by every slot
+		void					*m_SlotTableResource;		// StructuredBuffer<SGPUStorageFieldOffsets>
+		void					*m_IndirectArgsResource;	// ID3D12Resource*, one indexed draw command per (args set, slot)
+		void					*m_BillboardInfoResource;	// ID3D12Resource*
+		void					*m_AtlasInfoResource;		// ID3D12Resource*
 	};
 
 	// Effect info:
@@ -438,11 +503,20 @@ extern "C"
 	MANAGED_TO_POPCORN_CONVENTION void			SetDelegateOnSetupNewBillboardRenderer(void *delegatePtr);
 	int											OnSetupNewBillboardRenderer(const SPopcornRendererDesc *rendererDesc, int idx);
 
+	MANAGED_TO_POPCORN_CONVENTION void			SetDelegateOnSetupNewBillboardRendererGPU(void *delegatePtr);
+	int											OnSetupNewBillboardRendererGPU(const SPopcornRendererDesc *rendererDesc, int idx);
+
+	MANAGED_TO_POPCORN_CONVENTION void			SetDelegateOnConfigureGPUStorageBuffers(void *delegatePtr);
+	ManagedBool									OnConfigureGPUStorageBuffers(int rendererGUID, SGPUStorageBufferDesc *desc);
+
 	MANAGED_TO_POPCORN_CONVENTION void			SetDelegateOnSetupNewRibbonRenderer(void *delegatePtr);
 	int											OnSetupNewRibbonRenderer(const SPopcornRendererDesc *rendererDesc, int idx);
 
 	MANAGED_TO_POPCORN_CONVENTION void			SetDelegateOnSetupNewMeshRenderer(void *delegatePtr);
 	int											OnSetupNewMeshRenderer(const SMeshRendererDesc *rendererDesc, int idx);
+
+	MANAGED_TO_POPCORN_CONVENTION void			SetDelegateOnSetupNewMeshRendererGPU(void *delegatePtr);
+	int											OnSetupNewMeshRendererGPU(const SMeshRendererDesc *rendererDesc, int idx);
 
 	MANAGED_TO_POPCORN_CONVENTION void			SetDelegateOnSetupNewTriangleRenderer(void *delegatePtr);
 	int											OnSetupNewTriangleRenderer(const SPopcornRendererDesc *rendererDesc, int idx);

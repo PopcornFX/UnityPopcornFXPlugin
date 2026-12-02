@@ -18,24 +18,11 @@ namespace PopcornFX
 #if UNITY_EDITOR
 
 	[InitializeOnLoad]
-	public class PKFxMaterialFactoryHDRPUtils : AssetPostprocessor
+	public static class PKFxMaterialFactoryHDRPRegistration
 	{
-		internal static bool m_CreateFactory = false;
-		static PKFxMaterialFactoryHDRPUtils()
+		static PKFxMaterialFactoryHDRPRegistration()
 		{
-			if (PKFxSettings.CheckRenderPipeline() == PKFxSettings.ERenderPipeline.HDRP && PKFxSettings.MaterialFactory.GetType() != typeof(PKFxMaterialFactoryHDRP))
-			{
-				m_CreateFactory = true;
-			}
-		}
-
-		static void OnPostprocessAllAssets(string[] importedAssets, string[] deletedAssets, string[] movedAssets, string[] movedFromAssetPaths)
-		{
-			if (m_CreateFactory)
-			{
-				m_CreateFactory = false;
-				PKFxSettings.MaterialFactory = PKFxMaterialFactoryHDRP.CreateMaterialFactoryHDRP();
-			}
+			PKFxMaterialFactoryRegistry.Register(PKFxSettings.ERenderPipeline.HDRP, typeof(PKFxMaterialFactoryHDRP), PKFxMaterialFactory.FactoryType.HDRP, "HDRPMaterialFactory");
 		}
 	}
 
@@ -56,24 +43,15 @@ namespace PopcornFX
 		public PKFxRenderFeatureBinding								m_DistortionBillboard;
 #if UNITY_EDITOR
 		[MenuItem("Assets/Create/PopcornFX/Material Factory/HDRP")]
-		public static PKFxMaterialFactoryHDRP CreateMaterialFactoryHDRP()
+		static void CreateMaterialFactoryHDRPMenu()
 		{
-			string folderPath = GetSelectedPathOrFallback();
-			string path = Path.Combine(folderPath, "HDRPMaterialFactory.asset");
+			string				path = Path.Combine(GetSelectedPathOrFallback(), "HDRPMaterialFactory.asset").Replace('\\', '/');
+			PKFxMaterialFactory	factory = PKFxMaterialFactoryRegistry.CreateAsset(PKFxSettings.ERenderPipeline.HDRP, path);
 
-			// Create the HDRP material factory asset:
-			PKFxMaterialFactoryHDRP materialFactoryHDRP = CreateInstance<PKFxMaterialFactoryHDRP>();
-			materialFactoryHDRP.m_FactoryType = FactoryType.HDRP;
-			materialFactoryHDRP.SetupFallBackFeatureBinding();
-
-			AssetDatabase.CreateAsset(materialFactoryHDRP, path);
-			AssetDatabase.SaveAssets();
-
+			if (factory == null)
+				return;
 			EditorUtility.FocusProjectWindow();
-
-			Selection.activeObject = materialFactoryHDRP;
-
-			return materialFactoryHDRP;
+			Selection.activeObject = factory;
 		}
 
 #endif
@@ -219,8 +197,10 @@ namespace PopcornFX
 				return null;
 			}
 			Material material = null;
-			PKFxEffectAsset.MaterialUIDToIndex index = asset.m_MaterialIndexes.Find(item => item.m_UID == batchDesc.m_UID && item.m_Quality == PKFxManager.StoredQualityLevel);
-			if (index.m_Idx != -1)
+			PKFxEffectAsset.MaterialUIDToIndex index = asset.m_MaterialIndexes.Find(item => item.m_UID == batchDesc.m_UID && item.m_Quality == PKFxManager.StoredQualityLevel && item.m_GPUStorage == batchDesc.m_GPUStorage);
+			if (index == null)
+				Debug.LogError("[PopcornFX] No material entry for renderer " + batchDesc.m_UID + (batchDesc.m_GPUStorage ? " (GPU storage)" : "") + " in " + asset.name);
+			else if (index.m_Idx >= 0 && index.m_Idx < asset.m_Materials.Count)
 				material = asset.m_Materials[index.m_Idx];
 			else
 				Debug.LogError("[PopcornFX] Trying to resolve material from PKFxEffectAsset that is not holding materials");

@@ -35,6 +35,9 @@
 #ifdef	PK_PLUGINS_STATIC
 #	if defined(USE_COMPILER_BACKEND)
 		PK_PLUGIN_DECLARE(CCompilerBackendCPU_VM);
+#		if (PK_GPU_D3D12 != 0)
+		PK_PLUGIN_DECLARE(CCompilerBackendGPU_D3D);
+#		endif
 #	endif
 
 #	if (USE_IMAGE_PLUGINS != 0)
@@ -90,6 +93,14 @@ namespace	PKFX
 			IPluginModule	*backend = StartupPlugin_CCompilerBackendCPU_VM();
 			success &= (backend != null && CPluginManager::PluginRegister(backend, true, backendPath));
 		}
+#	if (PK_GPU_D3D12 != 0)
+		if (selected & EPlugin_CompilerBackendD3D)
+		{
+			const char		*backendPath = "Plugins/CBGPU_D3D" PK_PLUGIN_POSTFIX_BUILD;
+			IPluginModule	*backend = StartupPlugin_CCompilerBackendGPU_D3D();
+			success &= (backend != null && CPluginManager::PluginRegister(backend, true, backendPath));
+		}
+#	endif
 #	if (USE_IMAGE_PLUGINS != 0)
 		if (selected & EPlugin_ImageCodecPKIM)
 		{
@@ -192,6 +203,15 @@ namespace	PKFX
 			(backend != null && CPluginManager::PluginRelease(backend));
 			ShutdownPlugin_CCompilerBackendCPU_VM();
 		}
+
+#	if (PK_GPU_D3D12 != 0)
+		if (g_LoadedPlugins & EPlugin_CompilerBackendD3D)
+		{
+			IPluginModule	*backend = GetPlugin_CCompilerBackendGPU_D3D();
+			(backend != null && CPluginManager::PluginRelease(backend));
+			ShutdownPlugin_CCompilerBackendGPU_D3D();
+		}
+#	endif
 
 #	if (USE_IMAGE_PLUGINS != 0)
 		if (g_LoadedPlugins & EPlugin_ImageCodecPKIM)

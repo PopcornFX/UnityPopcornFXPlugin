@@ -208,6 +208,9 @@
     <Filter Include="Sources\Upgrades\Data\2.25.0.27465">
       <UniqueIdentifier>{867ECCBD-72BA-CF27-DBCC-E71EC7277842}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Sources\Upgrades\Data\2.26.0.29160">
+      <UniqueIdentifier>{81FB4932-6D37-4D9C-D649-6593C2A4F5B6}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Sources\Upgrades\Data\2.3.0.59136">
       <UniqueIdentifier>{D2A7990E-3E16-EF8D-87FF-A98DF3ACE429}</UniqueIdentifier>
     </Filter>
@@ -2622,6 +2625,66 @@
     <ClInclude Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\Data\2.25.0.27465\2_Samplers.pkfx.h">
       <Filter>Sources\Upgrades\Data\2.25.0.27465</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\Data\2.26.0.29160\0_Basic.pkfx.h">
+      <Filter>Sources\Upgrades\Data\2.26.0.29160</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\Data\2.26.0.29160\10_CurvePresets.pkfx.h">
+      <Filter>Sources\Upgrades\Data\2.26.0.29160</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\Data\2.26.0.29160\11_Debug.pkfx.h">
+      <Filter>Sources\Upgrades\Data\2.26.0.29160</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\Data\2.26.0.29160\12_Dynamics.pkfx.h">
+      <Filter>Sources\Upgrades\Data\2.26.0.29160</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\Data\2.26.0.29160\13_Events.pkfx.h">
+      <Filter>Sources\Upgrades\Data\2.26.0.29160</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\Data\2.26.0.29160\14_Legacy.pkfx.h">
+      <Filter>Sources\Upgrades\Data\2.26.0.29160</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\Data\2.26.0.29160\15_Placement.pkfx.h">
+      <Filter>Sources\Upgrades\Data\2.26.0.29160</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\Data\2.26.0.29160\16_Samplers.pkfx.h">
+      <Filter>Sources\Upgrades\Data\2.26.0.29160</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\Data\2.26.0.29160\17_ThirdParty.pkfx.h">
+      <Filter>Sources\Upgrades\Data\2.26.0.29160</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\Data\2.26.0.29160\18_Trails.pkfx.h">
+      <Filter>Sources\Upgrades\Data\2.26.0.29160</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\Data\2.26.0.29160\19_Utils.pkfx.h">
+      <Filter>Sources\Upgrades\Data\2.26.0.29160</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\Data\2.26.0.29160\1_FX_Simple.pkfx.h">
+      <Filter>Sources\Upgrades\Data\2.26.0.29160</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\Data\2.26.0.29160\2_Houdini.pksx.h">
+      <Filter>Sources\Upgrades\Data\2.26.0.29160</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\Data\2.26.0.29160\3_Default.pkri.h">
+      <Filter>Sources\Upgrades\Data\2.26.0.29160</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\Data\2.26.0.29160\4_Noise_Billboard.frag.h">
+      <Filter>Sources\Upgrades\Data\2.26.0.29160</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\Data\2.26.0.29160\5_Particle_Master.frag.h">
+      <Filter>Sources\Upgrades\Data\2.26.0.29160</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\Data\2.26.0.29160\6_Particle_Master.frag.h">
+      <Filter>Sources\Upgrades\Data\2.26.0.29160</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\Data\2.26.0.29160\7_AssetGenerators.pkfx.h">
+      <Filter>Sources\Upgrades\Data\2.26.0.29160</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\Data\2.26.0.29160\8_Color.pkfx.h">
+      <Filter>Sources\Upgrades\Data\2.26.0.29160</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\Data\2.26.0.29160\9_Core.pkfx.h">
+      <Filter>Sources\Upgrades\Data\2.26.0.29160</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\Data\2.3.0.59136\0_Basic_pkfx.h">
       <Filter>Sources\Upgrades\Data\2.3.0.59136</Filter>
     </ClInclude>
@@ -3638,6 +3701,9 @@
     <ClCompile Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\Data\2.25.0.27465\core_upgrader_2_25_0_27465.cpp">
       <Filter>Sources\Upgrades\Data\2.25.0.27465</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\Data\2.26.0.29160\core_upgrader_2_26_0_29160.cpp">
+      <Filter>Sources\Upgrades\Data\2.26.0.29160</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\Data\2.3.0.59136\core_upgrader_2_3_0_59136.cpp">
       <Filter>Sources\Upgrades\Data\2.3.0.59136</Filter>
     </ClCompile>
@@ -3975,6 +4041,9 @@
       <Filter>Sources\Upgrades\Data\PopcornFXEditorCore\Upgrades</Filter>
     </ClCompile>
     <ClCompile Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\Data\PopcornFXEditorCore\Upgrades\HSQU_Distortion_Billboard.pkma.cpp">
+      <Filter>Sources\Upgrades\Data\PopcornFXEditorCore\Upgrades</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\Data\PopcornFXEditorCore\Upgrades\HViz_RenderCapture.pktx.cpp">
       <Filter>Sources\Upgrades\Data\PopcornFXEditorCore\Upgrades</Filter>
     </ClCompile>
     <ClCompile Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\Data\PopcornFXEditorCore\Upgrades\I3R2_Decal_Default.vert.cpp">
@@ -4497,6 +4566,9 @@
       <Filter>Sources\Upgrades</Filter>
     </ClCompile>
     <ClCompile Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\upg_upgrades_v2.25.0.cpp">
+      <Filter>Sources\Upgrades</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\upg_upgrades_v2.26.0.cpp">
       <Filter>Sources\Upgrades</Filter>
     </ClCompile>
     <ClCompile Include="..\..\ExternalLibs\pk_upgraderlib\src\Upgrades\upg_upgrades_v2.3.0.cpp">

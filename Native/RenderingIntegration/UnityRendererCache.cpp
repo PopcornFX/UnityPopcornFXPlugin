@@ -17,6 +17,25 @@
 
 //----------------------------------------------------------------------------
 
+bool	IsAlphaRemapCursorInput(const SRendererFeatureFieldDefinition &field)
+{
+	return field.m_Name == BasicRendererProperties::SID_AlphaRemap_Cursor() && field.m_Type == BaseType_Float;
+}
+
+//----------------------------------------------------------------------------
+
+bool	HasAlphaRemapCursorInput(const TMemoryView<const SRendererFeatureFieldDefinition> &additionalInputs)
+{
+	PK_FOREACH(field, additionalInputs)
+	{
+		if (IsAlphaRemapCursorInput(*field))
+			return true;
+	}
+	return false;
+}
+
+//----------------------------------------------------------------------------
+
 CParticleMaterialDescFlags::CParticleMaterialDescFlags()
 :	m_ShaderVariationFlags(0)
 ,	m_BlendMode(BlendMode::Solid)
@@ -98,6 +117,7 @@ CParticleMaterialDescBillboard::CParticleMaterialDescBillboard()
 ,	m_UVDistortions2TranslationSpeed(0.f)
 ,	m_DissolveSoftness(0.f)
 ,	m_TransformUVs_RGBOnly(false)
+,	m_TransformUVs_RotationCenter(0.f)
 {
 }
 
@@ -122,6 +142,7 @@ bool	CParticleMaterialDescBillboard::InitFromRenderer(const CRendererDataBase &r
 	// Basic Transform feature (flips U and V independently):
 	const SRendererFeaturePropertyValue	*transformUVs = renderer.m_Declaration.FindProperty(BasicRendererProperties::SID_TransformUVs());
 	const SRendererFeaturePropertyValue	*transformUVsRGBOnly = renderer.m_Declaration.FindProperty(BasicRendererProperties::SID_TransformUVs_RGBOnly());
+	const SRendererFeaturePropertyValue	*transformUVsRotationCenter = renderer.m_Declaration.FindProperty(BasicRendererProperties::SID_TransformUVs_RotationCenter());
 	const SRendererFeaturePropertyValue	*basicTransformUVs = renderer.m_Declaration.FindProperty(BasicRendererProperties::SID_BasicTransformUVs());
 	const SRendererFeaturePropertyValue	*basicTransformUVsFlipU = renderer.m_Declaration.FindProperty(BasicRendererProperties::SID_BasicTransformUVs_FlipU());
 	const SRendererFeaturePropertyValue	*basicTransformUVsFlipV = renderer.m_Declaration.FindProperty(BasicRendererProperties::SID_BasicTransformUVs_FlipV());
@@ -136,9 +157,6 @@ bool	CParticleMaterialDescBillboard::InitFromRenderer(const CRendererDataBase &r
 	const SRendererFeaturePropertyValue	*alphaRemap = renderer.m_Declaration.FindProperty(BasicRendererProperties::SID_AlphaRemap());
 	const SRendererFeaturePropertyValue	*alphaRemapAlphaMap = renderer.m_Declaration.FindProperty(BasicRendererProperties::SID_AlphaRemap_AlphaMap());
 	CGuid								alphaRemapCursor = renderer.m_Declaration.FindAdditionalFieldIndex(BasicRendererProperties::SID_AlphaRemap_Cursor());
-
-	if (!alphaRemapCursor.Valid()) // New Materials
-		alphaRemapCursor = renderer.m_Declaration.FindAdditionalFieldIndex(BasicRendererProperties::SID_AlphaRemap_AlphaRemapCursor());
 
 	const SRendererFeaturePropertyValue	*lit = renderer.m_Declaration.FindProperty(BasicRendererProperties::SID_Lit());
 	const SRendererFeaturePropertyValue	*litLegacy = renderer.m_Declaration.FindProperty(BasicRendererProperties::SID_LegacyLit());
@@ -203,6 +221,8 @@ bool	CParticleMaterialDescBillboard::InitFromRenderer(const CRendererDataBase &r
 		m_Flags.m_ShaderVariationFlags |= ShaderVariationFlags::Has_TransformUVs;
 		if (transformUVsRGBOnly != null && transformUVsRGBOnly->ValueB())
 			m_TransformUVs_RGBOnly = transformUVsRGBOnly->ValueB();
+		if (transformUVsRotationCenter != null)
+			m_TransformUVs_RotationCenter = transformUVsRotationCenter->ValueF().xy();
 	}
 	if (atlas != null && atlas->ValueB())
 		m_Flags.m_ShaderVariationFlags |= ShaderVariationFlags::Has_Atlas;
@@ -252,6 +272,13 @@ bool	CParticleMaterialDescBillboard::InitFromRenderer(const CRendererDataBase &r
 		m_Flags.m_ShaderVariationFlags |= ShaderVariationFlags::Has_UVDistortions;
 	if (dissolve != null && dissolve->ValueB())
 		m_Flags.m_ShaderVariationFlags |= ShaderVariationFlags::Has_Dissolve;
+	// Unity only renders the distortion pass of the master material, not its diffuse/emissive pass
+	if (m_Flags.HasShaderVariationFlags(ShaderVariationFlags::Has_DistortionMap))
+	{
+		m_Flags.m_ShaderVariationFlags &= ~(ShaderVariationFlags::Has_DiffuseMap | ShaderVariationFlags::Has_DiffuseRamp |
+											ShaderVariationFlags::Has_Emissive | ShaderVariationFlags::Has_EmissiveRamp |
+											ShaderVariationFlags::Has_Lighting | ShaderVariationFlags::Has_LightingLegacy);
+	}
 
 
 	//-----------------------------
@@ -628,6 +655,7 @@ bool	CParticleMaterialDescBillboard::operator == (const CParticleMaterialDescBil
 			m_UVDistortions1TranslationSpeed == oth.m_UVDistortions1TranslationSpeed &&
 			m_UVDistortions2TranslationSpeed == oth.m_UVDistortions2TranslationSpeed &&
 			m_DissolveMap == oth.m_DissolveMap &&
+			m_TransformUVs_RotationCenter == oth.m_TransformUVs_RotationCenter &&
 			m_AtlasDefinition == oth.m_AtlasDefinition &&
 			m_AtlasSubdivX == oth.m_AtlasSubdivX &&
 			m_AtlasSubdivY == oth.m_AtlasSubdivY &&
@@ -661,6 +689,7 @@ CParticleMaterialDescMesh::CParticleMaterialDescMesh()
 ,	m_InvSoftnessDistance(0.0f)
 ,	m_AlphaThreshold(0.5f)
 ,	m_TransformUVs_RGBOnly(false)
+,	m_TransformUVs_RotationCenter(0.f)
 ,	m_UseVertexColor(false)
 ,	m_AtlasSubdivs(0, 0)
 {
@@ -689,9 +718,6 @@ bool	CParticleMaterialDescMesh::InitFromRenderer(const CRendererDataMesh &render
 	const SRendererFeaturePropertyValue	*alphaRemapAlphaMap = renderer.m_Declaration.FindProperty(BasicRendererProperties::SID_AlphaRemap_AlphaMap());
 	CGuid								alphaRemapCursor = renderer.m_Declaration.FindAdditionalFieldIndex(BasicRendererProperties::SID_AlphaRemap_Cursor());
 
-	if (!alphaRemapCursor.Valid()) // New Materials
-		alphaRemapCursor = renderer.m_Declaration.FindAdditionalFieldIndex(BasicRendererProperties::SID_AlphaRemap_AlphaRemapCursor());
-
 	const SRendererFeaturePropertyValue	*diffuseRamp = renderer.m_Declaration.FindProperty(BasicRendererProperties::SID_DiffuseRamp());
 	const SRendererFeaturePropertyValue	*diffuseRampMap = renderer.m_Declaration.FindProperty(BasicRendererProperties::SID_DiffuseRamp_RampMap());
 	const SRendererFeaturePropertyValue	*emissive = renderer.m_Declaration.FindProperty(BasicRendererProperties::SID_Emissive());
@@ -705,6 +731,7 @@ bool	CParticleMaterialDescMesh::InitFromRenderer(const CRendererDataMesh &render
 	const SRendererFeaturePropertyValue *atlasBlending = renderer.m_Declaration.FindProperty(BasicRendererProperties::SID_Atlas_Blending());
 	const SRendererFeaturePropertyValue	*transformUVs = renderer.m_Declaration.FindProperty(BasicRendererProperties::SID_TransformUVs());
 	const SRendererFeaturePropertyValue	*transformUVsRGBOnly = renderer.m_Declaration.FindProperty(BasicRendererProperties::SID_TransformUVs_RGBOnly());
+	const SRendererFeaturePropertyValue	*transformUVsRotationCenter = renderer.m_Declaration.FindProperty(BasicRendererProperties::SID_TransformUVs_RotationCenter());
 	const SRendererFeaturePropertyValue	*doubleSided = renderer.m_Declaration.FindProperty(BasicRendererProperties::SID_Culling_DoubleSided());
 
 	// Animated Masked
@@ -768,6 +795,8 @@ bool	CParticleMaterialDescMesh::InitFromRenderer(const CRendererDataMesh &render
 		m_Flags.m_ShaderVariationFlags |= ShaderVariationFlags::Has_TransformUVs;
 		if (transformUVsRGBOnly != null && transformUVsRGBOnly->ValueB())
 			m_TransformUVs_RGBOnly = transformUVsRGBOnly->ValueB();
+		if (transformUVsRotationCenter != null)
+			m_TransformUVs_RotationCenter = transformUVsRotationCenter->ValueF().xy();
 	}
 	if (doubleSided != null && doubleSided->ValueB())
 		m_Flags.m_ShaderVariationFlags |= ShaderVariationFlags::Has_DoubleSided;
@@ -1156,10 +1185,18 @@ bool	CUnityRendererCache::operator==(const CUnityRendererCache &oth) const
 		return false;
 	if (m_HasCustomMat && m_CustomMatID != oth.m_CustomMatID)
 		return false;
+	if (m_GPUStorage != oth.m_GPUStorage)
+		return false;
 	CRuntimeManager	&pkfxManager = CRuntimeManager::Instance();
 	if (m_RendererType == Renderer_Billboard)
 	{
-		if (pkfxManager.m_PopcornFXRuntimeData->m_GPUBillboarding)
+		const bool	billboardsInVertexShader = m_GPUStorage || pkfxManager.m_PopcornFXRuntimeData->m_GPUBillboarding;
+
+		if (!billboardsInVertexShader &&
+			(m_BillboardBR.m_Mode == BillboardMode_AxisAlignedCapsule) != (oth.m_BillboardBR.m_Mode == BillboardMode_AxisAlignedCapsule))
+			return false;
+
+		if (billboardsInVertexShader)
 		{
 			return	m_MaterialDescBillboard == oth.m_MaterialDescBillboard &&
 					Drawers::DefaultBillboardingRequestCompatibilityCheck(m_BillboardBR, oth.m_BillboardBR, Drawers::BillboardingLocation_VertexShader); // We need to break the batching exactly like the draw requests
@@ -1295,6 +1332,7 @@ bool	CUnityRendererCache::GetRendererInfo(SPopcornRendererDesc &desc)
 	desc.m_DrawOrder = m_MaterialDescBillboard.m_Flags.m_DrawOrder;
 	desc.m_AlphaClipThreshold = m_MaterialDescBillboard.m_AlphaThreshold;
 	desc.m_TransformUVs_RGBOnly = m_MaterialDescBillboard.m_TransformUVs_RGBOnly  ? ManagedBool_True : ManagedBool_False;
+	desc.m_TransformUVs_RotationCenter = m_MaterialDescBillboard.m_TransformUVs_RotationCenter;
 
 	desc.m_UID = m_UID;
 	if ((m_MaterialDescBillboard.m_Flags.m_ShaderVariationFlags & ShaderVariationFlags::Has_Lighting) != 0)
@@ -1319,10 +1357,10 @@ bool	CUnityRendererCache::GetRendererInfo(SPopcornRendererDesc &desc)
 
 bool	CUnityRendererCache::GetRendererInfo(SDecalRendererDesc &desc)
 {
-	if (m_MaterialDescDecal.m_Flags.HasShaderVariationFlags(ShaderVariationFlags::Has_DiffuseMap) &&
-		!m_MaterialDescDecal.m_DiffuseMap.Valid() ||
-		m_MaterialDescDecal.m_Flags.HasShaderVariationFlags(ShaderVariationFlags::Has_Emissive) &&
-		!m_MaterialDescDecal.m_EmissiveMap.Valid())
+	if ((m_MaterialDescDecal.m_Flags.HasShaderVariationFlags(ShaderVariationFlags::Has_DiffuseMap) &&
+		!m_MaterialDescDecal.m_DiffuseMap.Valid()) ||
+		(m_MaterialDescDecal.m_Flags.HasShaderVariationFlags(ShaderVariationFlags::Has_Emissive) &&
+		!m_MaterialDescDecal.m_EmissiveMap.Valid()))
 		return false;
 
 	desc.m_ShaderVariationFlags		= m_MaterialDescDecal.m_Flags.m_ShaderVariationFlags;
@@ -1358,6 +1396,7 @@ bool	CUnityRendererCache::GetRendererInfo(SMeshRendererDesc &desc)
 	desc.m_AlphaClipThreshold = m_MaterialDescMesh.m_AlphaThreshold;
 	desc.m_DrawOrder = m_MaterialDescMesh.m_Flags.m_DrawOrder;
 	desc.m_TransformUVs_RGBOnly = m_MaterialDescMesh.m_TransformUVs_RGBOnly  ? ManagedBool_True : ManagedBool_False;
+	desc.m_TransformUVs_RotationCenter = m_MaterialDescMesh.m_TransformUVs_RotationCenter;
 	desc.m_UseVertexColor = m_MaterialDescMesh.m_UseVertexColor ? ManagedBool_True : ManagedBool_False;
 
 	if ((m_MaterialDescMesh.m_Flags.m_ShaderVariationFlags & ShaderVariationFlags::Has_AlphaMasks) != 0)
@@ -1576,8 +1615,22 @@ bool	CUnityRendererCache::PatchProceduralDependencies()
 	return true;
 }
 
+void		CUnityRendererCache::CreateUnityMeshIFN()
+{
+	if (m_UnityMeshInfoPerViews.Empty() ||
+		m_UnityMeshInfoPerViews.First().m_RendererGUID >= 0)
+		return;
+	const bool	gpuBillboarding = m_FrameCollector != null && m_FrameCollector->GetGPUBillboarding();
+	CreateUnityMesh(m_UnityMeshIdx, gpuBillboarding, m_UnityMeshIsEmissive3);
+}
+
+//----------------------------------------------------------------------------
+
 void		CUnityRendererCache::CreateUnityMesh(u32 idx, bool gpuBillboarding, bool isEmissive3)
 {
+	m_UnityMeshIdx = idx;
+	m_UnityMeshIsEmissive3 = isEmissive3;
+
 	for (u32 i = 0; i < m_UnityMeshInfoPerViews.Count(); ++i)
 	{
 		if (m_RendererType == Renderer_Billboard || m_RendererType == Renderer_Ribbon || m_RendererType == Renderer_Triangle || m_RendererType == Renderer_Decal)
@@ -1719,7 +1772,8 @@ void		CUnityRendererCache::CreateUnityMesh(u32 idx, bool gpuBillboarding, bool i
 			m_GlobalMeshBounds.Degenerate();
 			for (u32 iMeshCount = 0; iMeshCount < totalMeshCount; ++iMeshCount)
 			{
-				CFloat3 bb;
+				CAABB	bb = CAABB::DEGENERATED;
+
 				::OnGetMeshBounds(m_UnityMeshInfoPerViews[i].m_RendererGUID, iMeshCount, &bb);
 				m_SubMeshBounds[iMeshCount] = bb;
 				m_GlobalMeshBounds.Add(bb);

@@ -30,6 +30,31 @@ namespace
 
 using namespace PopcornFX;
 
+//----------------------------------------------------------------------------
+
+void	CDX12BufferHandles::DestroyD3D12()
+{
+#if	(PK_PARTICLES_UPDATER_USE_D3D12 != 0)
+	const bool	canRetire = CRuntimeManager::IsInstanceInitialized();
+#else
+	const bool	canRetire = false;
+#endif
+	for (u32 iBuffer = 0; iBuffer < SBufferHandles::HOST_VISIBLE_BUFFER_NUMBER; ++iBuffer)
+	{
+		if (m_D3D12HostVisible[iBuffer] != null)
+		{
+			if (canRetire)
+				CRuntimeManager::Instance().GetScene().RetireD3D12Resource(m_D3D12HostVisible[iBuffer]);
+			else
+				m_D3D12HostVisible[iBuffer]->Release();
+		}
+		m_D3D12HostVisible[iBuffer] = null;
+		m_D3D12SizeHostVisible[iBuffer] = -1;
+	}
+}
+
+//----------------------------------------------------------------------------
+
 extern IRenderAPIData	*CreateDX12Data();
 
 class CDX12Data : public IRenderAPIData
@@ -162,6 +187,9 @@ void	*CDX12Data::BeginModifyNativeBuffer(SBufferHandles &bufferHandle, bool isId
 
 	ID3D12Resource			*deviceLocalBuff = (ID3D12Resource*)bufferHandle.m_Buffer->m_DeviceLocal;
 
+	if (deviceLocalBuff == null || deviceLocalBuff->GetDesc().Width < fullSize)
+		return null;
+
 	D3D12_HEAP_PROPERTIES	heapProperties;
 	D3D12_HEAP_FLAGS		heapFlags;
 	HRESULT					result = deviceLocalBuff->GetHeapProperties(&heapProperties, &heapFlags);
@@ -240,6 +268,7 @@ void	*CDX12Data::BeginModifyNativeBuffer(SBufferHandles &bufferHandle, bool isId
 			PK_ASSERT_NOT_REACHED_MESSAGE("RenderAPI: Null host buffer");
 			return null;
 		}
+		bufferHandleDX12->m_D3D12CopySize[m_CurrentBuffIdx] = fullSize;
 
 		D3D12_RANGE		readRange = { };
 		readRange.Begin = 0;
@@ -315,7 +344,8 @@ void	CDX12Data::EndModifyNativeBuffer(SBufferHandles &bufferHandle, bool isIdxBu
 			m_NeedCommandReset[m_CurrentBuffIdx] = false;
 		}
 
-		m_CommandList[m_CurrentBuffIdx]->CopyResource(deviceLocalBuff, hostVisibleBuff);
+		const u64	copySize = PKMin<u64>(bufferHandleDX12->m_D3D12CopySize[m_CurrentBuffIdx], deviceLocalBuff->GetDesc().Width);
+		m_CommandList[m_CurrentBuffIdx]->CopyBufferRegion(deviceLocalBuff, 0, hostVisibleBuff, 0, copySize);
 	}
 }
 

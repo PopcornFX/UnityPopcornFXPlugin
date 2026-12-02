@@ -94,6 +94,7 @@ namespace PopcornFX
 
 		public static void ShutdownPopcorn()
 		{
+			PKFxManagerImpl.ClearRegisteredMeshes();
 			PKFxManagerImpl.PopcornFXShutdown();
 		}
 
@@ -129,7 +130,7 @@ namespace PopcornFX
 		public static void StopAllEffects()
 		{
 			Dictionary<int, PKFxEmitter> fxs = new Dictionary<int, PKFxEmitter>(PKFxEmitter.g_PlayingEffectsToUpdate);
-			foreach (var fx in PKFxEmitter.g_PlayingEffectsToUpdate)
+			foreach (var fx in fxs)
 			{
 				if (fx.Value.Alive)
 				{
@@ -280,6 +281,7 @@ namespace PopcornFX
 			settings.m_EnableRaycastForCollisions = PKFxSettings.EnableRaycastForCollisions;
 			settings.m_DisableDynamicEffectBounds = PKFxSettings.DisableDynamicEffectBounds;
 			settings.m_EnableGPUBillboarding = PKFxSettings.UseGPUBillboarding;
+			settings.m_EnableGPUSimulation = PKFxSettings.EnableGPUSimulation;
 			settings.m_IsUnitTesting = isUnitTesting;
 			settings.m_UseApplicationAudioLoopback = PKFxSettings.UseApplicationAudioLoopback;
 
@@ -370,6 +372,32 @@ namespace PopcornFX
 		{
 			MaxCameraSupport = count;
 			PKFxManagerImpl.SetMaxCameraCount(count);
+		}
+
+		public static bool TryGetRenderedBounds(out Bounds bounds)
+		{
+			bool	any = false;
+
+			bounds = new Bounds(Vector3.zero, Vector3.zero);
+
+			foreach (SMeshDesc renderer in PKFxManagerImpl.m_Renderers)
+			{
+				if (renderer == null || !renderer.m_WorldBoundsValid)
+					continue;
+				if (renderer.m_RenderingObject != null && !renderer.m_RenderingObject.activeInHierarchy)
+					continue;
+				if (renderer.m_WorldBounds.extents == Vector3.zero)
+					continue;
+
+				if (!any)
+				{
+					bounds = renderer.m_WorldBounds;
+					any = true;
+				}
+				else
+					bounds.Encapsulate(renderer.m_WorldBounds);
+			}
+			return any;
 		}
 
 		//----------------------------------------------------------------------------

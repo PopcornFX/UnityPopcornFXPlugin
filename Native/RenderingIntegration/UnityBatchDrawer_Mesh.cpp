@@ -14,16 +14,17 @@
 //----------------------------------------------------------------------------
 
 CUnityBatchDrawer_Mesh::CUnityBatchDrawer_Mesh()
-:	m_ParticleCount(0)
+:	m_BBox(CAABB::DEGENERATED)
+,	m_ParticleCount(0)
 ,	m_PrevParticleCount(0)
 ,	m_MeshIsValid(false)
 ,	m_HasAtlas(false)
-,	m_HasAlphaMasks(false)
-,	m_HasDissolve(false)
-,	m_HasTransformUV(false)
-,	m_HasUVDistortions(false)
 ,	m_UseSkeletalAnimData(false)
 ,	m_UseSkeletalAnimInterpolTracksData(false)
+,	m_HasTransformUV(false)
+,	m_HasAlphaMasks(false)
+,	m_HasUVDistortions(false)
+,	m_HasDissolve(false)
 {
 }
 
@@ -40,7 +41,11 @@ bool		CUnityBatchDrawer_Mesh::Setup(const CRendererDataBase *renderer, const CPa
 	if (!CRendererBatchJobs_Mesh_CPUBB::Setup(renderer, owner, fc, storageClass))
 		return false;
 	owner->m_OnRenderMediumActiveStateChanged += FastDelegate<void(CParticleRenderMedium*, bool)>(this, &CUnityBatchDrawer_Mesh::_OnRenderMediumActiveStateChanged);
-	
+
+	CUnityRendererCache	*cache = static_cast<CUnityRendererCache *>(renderer->m_RendererCache.Get());
+	if (cache != null)
+		cache->CreateUnityMeshIFN();
+
 	return true;
 }
 
@@ -182,6 +187,42 @@ bool CUnityBatchDrawer_Mesh::LaunchCustomTasks(SRenderContext &ctx)
 
 //----------------------------------------------------------------------------
 
+void	CUnityBatchDrawer_Mesh::_UpdateThread_SetUnityMeshBounds(const PopcornFX::SRendererBatchDrawPass &drawPass)
+{
+	PK_SCOPEDPROFILE();
+
+	CAABB	bbox = CAABB::DEGENERATED;
+
+	for (u32 i = 0; i < drawPass.m_DrawRequests.Count(); ++i)
+		bbox.Add(drawPass.m_DrawRequests[i]->StreamToRender().BBox());
+
+	if (m_BBox == bbox)
+		return;
+
+	CRuntimeManager			&manager = CRuntimeManager::Instance();
+	SUpdateRendererBounds	bounds;
+
+	if (bbox == CAABB::DEGENERATED)
+	{
+		bounds.m_Min = CFloat3::ZERO;
+		bounds.m_Max = CFloat3::ZERO;
+	}
+	else
+	{
+		bounds.m_Min = bbox.Min();
+		bounds.m_Max = bbox.Max();
+	}
+	m_BBox = bbox;
+
+	for (u32 i = 0; i < m_UnityMeshInfoPerViews.Count(); ++i)
+	{
+		if (PK_VERIFY(m_UnityMeshInfoPerViews[i].m_RendererGUID != -1))
+			manager.OnUpdateRendererBounds(m_UnityMeshInfoPerViews[i].m_RendererGUID, &bounds);
+	}
+}
+
+//----------------------------------------------------------------------------
+
 void CUnityBatchDrawer_Mesh::_UpdateThread_ResizeUnityMeshInstanceCount(const PopcornFX::SRendererBatchDrawPass &drawPass, IRenderAPIData *renderApiData)
 {
 	(void)renderApiData;
@@ -195,6 +236,7 @@ void CUnityBatchDrawer_Mesh::_UpdateThread_ResizeUnityMeshInstanceCount(const Po
 	bool	alphaMasksOrUVDistortionsAdded = false;
 
 	PK_ASSERT((drawPass.m_ToGenerate.m_GeneratedInputs & Drawers::GenInput_Matrices) != 0);
+	m_IsEmissive3 = false;
 	for (u32 i = 0; i < m_AdditionalInputs.Count(); ++i)
 	{
 		const SRendererFeatureFieldDefinition	&addInput = m_AdditionalInputs[i];
@@ -216,7 +258,7 @@ void CUnityBatchDrawer_Mesh::_UpdateThread_ResizeUnityMeshInstanceCount(const Po
 			perMeshDataSize += sizeof(float);
 			m_HasAtlas = true;
 		}
-		else if (addInput.m_Name == BasicRendererProperties::SID_AlphaRemap_Cursor() && addInput.m_Type == BaseType_Float)
+		else if (IsAlphaRemapCursorInput(addInput))
 		{
 			perMeshDataSize += sizeof(float);
 			hasAlphaRemap = true;
@@ -300,9 +342,19 @@ void CUnityBatchDrawer_Mesh::_UpdateThread_ResizeUnityMeshInstanceCount(const Po
 	if (m_UseSkeletalAnimInterpolTracksData)
 		perMeshDataSize += sizeof(CUint3);
 
-	const int	rdrGUID = m_UnityMeshInfoPerViews[0].m_RendererGUID;
-	if (!PK_VERIFY(rdrGUID != -1))
+	if (m_UnityMeshInfoPerViews.Empty() ||
+		m_UnityMeshInfoPerViews[0].m_RendererGUID < 0)
+	{
+		if (!m_MissingUnityMeshLogged)
+		{
+			m_MissingUnityMeshLogged = true;
+			CLog::Log(PK_ERROR, "CUnityBatchDrawer_Mesh: renderer cache has no Unity mesh (GPU-storage prediction mismatch), layer will not render");
+		}
 		return;
+	}
+	const int	rdrGUID = m_UnityMeshInfoPerViews[0].m_RendererGUID;
+
+	_UpdateThread_SetUnityMeshBounds(drawPass);
 
 	const u32	overEstimatedInstanceCount = Mem::Align(drawPass.m_TotalParticleCount, 0x100);
 	const u32	buffSize = overEstimatedInstanceCount * perMeshDataSize;
@@ -443,7 +495,7 @@ bool	CUnityBatchDrawer_Mesh::_RenderThread_SetupBuffersMeshes(const SGeneratedIn
 			m_MeshAdditionalField.Last().m_AdditionalInputIndex = i;
 			m_MeshAdditionalField.Last().m_Storage = TStridedMemoryView<SStridedMemoryViewRawStorage>(reinterpret_cast<SStridedMemoryViewRawStorage*>(&m_PerMeshBuffers.First().m_Colors), m_PerMeshBuffers.Count(), sizeof(SMeshParticleBuffers));
 		}
-		else if (addInput.m_Name == BasicRendererProperties::SID_AlphaRemap_Cursor() && addInput.m_Type == BaseType_Float)
+		else if (IsAlphaRemapCursorInput(addInput))
 		{
 			if (!PK_VERIFY(m_MeshAdditionalField.PushBack().Valid()))
 				return false;

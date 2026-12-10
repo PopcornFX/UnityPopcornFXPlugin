@@ -61,7 +61,7 @@ namespace PopcornFX
 		public static GUIContent useHashAsMaterialNameDialogMessageLabel = new GUIContent("Warning, this action will delete all existing generated materials and recreate them. \nContinue ?");
 
 		public static GUIContent enableLocalizedPages = new GUIContent(" Enable Localized Pages");
-		public static GUIContent distortionFactor = new GUIContent("Distortion factor", "Strength of the distortion particles. Reimport the effects to apply it to existing materials.");
+		public static GUIContent distortionIntensity = new GUIContent("Distortion intensity", "Strength of the distortion particles, same as the editor's Distortion Intensity project setting (1 matches the editor default). Reimport the effects to apply it to existing materials.");
 		public static GUIContent urpDistortionAfterTransparents = new GUIContent("Distort transparent objects", "Draws the distortion particles after all the transparent objects. Needs the PopcornFX distortion renderer feature on the URP renderers. Reimport the effects to apply it to existing materials.");
 		public static GUIContent enableLocalizedPagesByDefault = new GUIContent(" Enable Localized Pages By Default");
 
@@ -594,7 +594,7 @@ namespace PopcornFX
 			}
 			if (PKFxSettings.EnableDistortion && PKFxSettings.CheckRenderPipeline() == PKFxSettings.ERenderPipeline.URP)
 			{
-				PKFxSettings.DistortionFactor = EditorGUILayout.Slider(PKFxSettingsUIUtils.distortionFactor, PKFxSettings.DistortionFactor, 0.0f, 1.0f);
+				PKFxSettings.DistortionIntensity = EditorGUILayout.Slider(PKFxSettingsUIUtils.distortionIntensity, PKFxSettings.DistortionIntensity, 0.0f, 15.0f);
 				PKFxSettings.URPDistortionAfterTransparents = EditorGUILayout.ToggleLeft(PKFxSettingsUIUtils.urpDistortionAfterTransparents, PKFxSettings.URPDistortionAfterTransparents);
 			}
 			PKFxSettings.EnableBlur = EditorGUILayout.ToggleLeft("Enable blur", PKFxSettings.EnableBlur);

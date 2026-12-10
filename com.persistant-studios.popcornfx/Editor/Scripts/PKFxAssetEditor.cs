@@ -230,7 +230,7 @@ namespace PopcornFX
 						var field = targetObjectClassType.GetField(rdrs.propertyPath);
 						if (field != null)
 						{
-							PKFxEffectAsset.MaterialUIDToIndex index = asset.m_MaterialIndexes.Find(item => item.m_UID == renderers[i].m_UID && item.m_Quality == PKFxManager.QualitiesLevelDescription[q]);
+							PKFxEffectAsset.MaterialUIDToIndex index = asset.m_MaterialIndexes.Find(item => item.m_UID == renderers[i].m_UID && item.m_Quality == PKFxManager.QualitiesLevelDescription[q] && item.m_GPUStorage == renderers[i].m_GPUStorage);
 							if (index != null && index.m_Idx < mats.arraySize)
 							{
 								++usedRenderers[i]; //Flag renderers used in at least one quality level
@@ -334,7 +334,7 @@ namespace PopcornFX
 									if (customMatIdx != -1)
 									{
 										SerializedProperty matProp = mats.GetArrayElementAtIndex(customMatIdx);
-										PKFxEffectAsset.MaterialUIDToIndex index = asset.m_MaterialIndexes.Find(item => item.m_UID == renderers[idxCpy].m_UID && item.m_Quality == PKFxManager.StoredQualityLevel);
+										PKFxEffectAsset.MaterialUIDToIndex index = asset.m_MaterialIndexes.Find(item => item.m_UID == renderers[idxCpy].m_UID && item.m_Quality == PKFxManager.StoredQualityLevel && item.m_GPUStorage == renderers[idxCpy].m_GPUStorage);
 										matProp.objectReferenceValue = asset.m_Materials[index.m_Idx];
 										if (customMatIdx >= 0)
 											customMats.DeleteArrayElementAtIndex(customMatIdx);
@@ -344,7 +344,7 @@ namespace PopcornFX
 								});
 								menu.AddItem(new GUIContent("Create material Override"), false, () =>
 								{
-									PKFxEffectAsset.MaterialUIDToIndex index = asset.m_MaterialIndexes.Find(item => item.m_UID == renderers[idxCpy].m_UID && item.m_Quality == PKFxManager.StoredQualityLevel);
+									PKFxEffectAsset.MaterialUIDToIndex index = asset.m_MaterialIndexes.Find(item => item.m_UID == renderers[idxCpy].m_UID && item.m_Quality == PKFxManager.StoredQualityLevel && item.m_GPUStorage == renderers[idxCpy].m_GPUStorage);
 									Material matOverride = new Material(asset.m_Materials[index.m_Idx]);
 
 									AssetDatabase.CreateAsset(matOverride, "Assets/Resources/" + Path.GetFileNameWithoutExtension(asset.name) + "_" + idxCpy + ".mat");

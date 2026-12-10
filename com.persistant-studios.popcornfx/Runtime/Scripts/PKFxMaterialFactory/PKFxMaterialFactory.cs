@@ -640,8 +640,15 @@ namespace PopcornFX
 		public virtual void SetLightValue(Light light, PKFxLightPool.SLightInfo info)
 		{
 			light.range = info.m_Range;
-			light.color = info.m_Color;
-			light.intensity = info.m_Intensity;
+			Color	linearColor = new Color(info.m_Color.x, info.m_Color.y, info.m_Color.z) * info.m_Intensity;
+			// In linear color space, Unity decodes Light.color from sRGB (and color * intensity when lightsUseLinearIntensity is off)
+			bool	linearSpace = QualitySettings.activeColorSpace == ColorSpace.Linear;
+			bool	decodeColorOnly = linearSpace && UnityEngine.Rendering.GraphicsSettings.lightsUseLinearIntensity;
+			Color	target = (linearSpace && !decodeColorOnly) ? linearColor.gamma : linearColor;
+			float	intensity = Mathf.Max(target.maxColorComponent, 1e-6f);
+			Color	color = target / intensity;
+			light.color = decodeColorOnly ? color.gamma : color;
+			light.intensity = intensity;
 			light.transform.position = info.m_Position;
 		}
 

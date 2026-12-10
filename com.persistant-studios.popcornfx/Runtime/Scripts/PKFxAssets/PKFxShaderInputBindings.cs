@@ -776,7 +776,7 @@ namespace PopcornFX
 			if (batchDesc.HasShaderVariationFlag(EShaderVariationFlags.Has_DistortionMap))
 			{
 				_EnableMaterialKeywords(material, "PK_HAS_DISTORTION");
-				material.SetFloat("_DistortionFactor", PKFxSettings.DistortionFactor);
+				material.SetFloat("_DistortionIntensity", PKFxSettings.DistortionIntensity);
 			}
 			else
 				_DisableMaterialKeywords(material, "PK_HAS_DISTORTION");

@@ -35,6 +35,32 @@ bool	HasAlphaRemapCursorInput(const TMemoryView<const SRendererFeatureFieldDefin
 }
 
 //----------------------------------------------------------------------------
+// Distortion renderers only draw their distortion pass: their color is the distortion color, float3 or legacy float4.
+
+bool	IsColorInput(const SRendererFeatureFieldDefinition &field, u32 shaderVariationFlags)
+{
+	if ((shaderVariationFlags & ShaderVariationFlags::Has_DistortionMap) != 0)
+	{
+		return	(field.m_Name == BasicRendererProperties::SID_Distortion_DistortionColor() || field.m_Name == BasicRendererProperties::SID_Distortion_Color()) &&
+				(field.m_Type == BaseType_Float3 || field.m_Type == BaseType_Float4);
+	}
+	return	(field.m_Name == BasicRendererProperties::SID_Diffuse_Color() || field.m_Name == BasicRendererProperties::SID_Diffuse_DiffuseColor()) &&
+			field.m_Type == BaseType_Float4;
+}
+
+//----------------------------------------------------------------------------
+
+bool	HasColorInput(const TMemoryView<const SRendererFeatureFieldDefinition> &additionalInputs, u32 shaderVariationFlags)
+{
+	PK_FOREACH(field, additionalInputs)
+	{
+		if (IsColorInput(*field, shaderVariationFlags))
+			return true;
+	}
+	return false;
+}
+
+//----------------------------------------------------------------------------
 
 CParticleMaterialDescFlags::CParticleMaterialDescFlags()
 :	m_ShaderVariationFlags(0)
@@ -136,9 +162,6 @@ bool	CParticleMaterialDescBillboard::InitFromRenderer(const CRendererDataBase &r
 
 	const SRendererFeaturePropertyValue	*size2 = renderer.m_Declaration.FindProperty(BasicRendererProperties::SID_EnableSize2D());
 
-	const CGuid							legacyDiffuseColorInput = renderer.m_Declaration.FindAdditionalFieldIndex(BasicRendererProperties::SID_Diffuse_Color());//a
-	const CGuid							diffuseColorInput = renderer.m_Declaration.FindAdditionalFieldIndex(BasicRendererProperties::SID_Diffuse_DiffuseColor());
-	
 	// Basic Transform feature (flips U and V independently):
 	const SRendererFeaturePropertyValue	*transformUVs = renderer.m_Declaration.FindProperty(BasicRendererProperties::SID_TransformUVs());
 	const SRendererFeaturePropertyValue	*transformUVsRGBOnly = renderer.m_Declaration.FindProperty(BasicRendererProperties::SID_TransformUVs_RGBOnly());
@@ -256,7 +279,7 @@ bool	CParticleMaterialDescBillboard::InitFromRenderer(const CRendererDataBase &r
 		m_Flags.m_ShaderVariationFlags |= ShaderVariationFlags::Has_Soft;
 	if (distortion != null && distortion->ValueB() && distortionMap != null && !distortionMap->ValuePath().Empty())
 		m_Flags.m_ShaderVariationFlags |= ShaderVariationFlags::Has_DistortionMap;
-	if (diffuseColorInput.Valid() || legacyDiffuseColorInput.Valid())
+	if (HasColorInput(renderer.m_Declaration.m_AdditionalFields.View(), m_Flags.m_ShaderVariationFlags))
 		m_Flags.m_ShaderVariationFlags |= ShaderVariationFlags::Has_Color;
 	if (diffuseRamp != null && diffuseRamp->ValueB() && diffuseRampMap != null && !diffuseRampMap->ValuePath().Empty())
 		m_Flags.m_ShaderVariationFlags |= ShaderVariationFlags::Has_DiffuseRamp;

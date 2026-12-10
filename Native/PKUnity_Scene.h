@@ -610,6 +610,7 @@ private:
 	// Not m_GPUStorageBatchesLock: deadlock with managed calls
 	Threads::CCriticalSection							m_GPUStoragePendingRecordsLock;
 	TArray<CUnityGPUStorageBatch *>						m_GPUStoragePendingRecords;
+	TArray<CUnityGPUStorageBatch *>						m_GPUStorageRenderBatches;	// m_GPUStorageBatches, guarded by m_GPUStoragePendingRecordsLock
 
 	struct	SRetiredD3D12Resource
 	{

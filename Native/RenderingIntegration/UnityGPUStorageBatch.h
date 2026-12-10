@@ -60,6 +60,8 @@ public:
 
 	// RenderThread. Returns true while the mirror waits for a sim not submitted yet
 	bool			RenderThreadRecordIFN(TMemoryView<const u64> submittedTaskMarks);
+	// RenderThread: not emitted this frame (culled or empty), stop drawing the last mirror
+	void			RenderThreadClearIFN();
 	void			DropPendingRecord();
 	bool			PendingMirrorTaskMark(u32 &outTaskQueue, u64 &outTaskMark);
 
@@ -138,6 +140,7 @@ private:
 							ID3D12Resource *dst, u32 dstOffset, const void *src, u32 byteSize, u32 dstState);
 	bool			_PrepareMirror(TMemoryView<const Drawers::SBase_DrawRequest * const> drs, const SBatchConstants &constants, bool &outQueued);
 	bool			_Record(const SConfiguredBuffers &buffers, IUnityGraphicsD3D12v8 *unityD3D12, ID3D12GraphicsCommandList *cmdList);
+	void			_ClearArgs(const SConfiguredBuffers &buffers, IUnityGraphicsD3D12v8 *unityD3D12, ID3D12GraphicsCommandList *cmdList, u32 fromSlot);
 	void			_ReleasePendingRecord();
 
 	u32									m_IndirectArgsSetCount = 1;
@@ -156,6 +159,7 @@ private:
 	TArray<ID3D12Resource*>				m_SourceResources;
 	bool								m_SourceResourcesHeld = false;	// AddRef'd until recorded or dropped
 	bool								m_PendingMirrorDeferred = false;
+	bool								m_LastMirrorDeferred = false;
 	u32									m_PendingTaskQueue = 0;			// CPKFXScene::ED3D12TaskQueue
 	u64									m_PendingTaskMark = 0;			// CPKFXScene::D3D12_EnqueuedTaskMark() when prepared
 	SBatchConstants						m_PendingConstants;

@@ -361,7 +361,7 @@ namespace PopcornFX
 					idx = m_CustomMaterials.IndexOf(customRule);
 					m_CustomMaterials.RemoveAt(idx);
 
-					PKFxEffectAsset.MaterialUIDToIndex index = m_MaterialIndexes.Find(item => item.m_UID == batchDesc.m_UID && item.m_Quality == PKFxManager.StoredQualityLevel);
+					PKFxEffectAsset.MaterialUIDToIndex index = m_MaterialIndexes.Find(item => item.m_UID == batchDesc.m_UID && item.m_Quality == PKFxManager.StoredQualityLevel && item.m_GPUStorage == batchDesc.m_GPUStorage);
 					m_Materials[index.m_Idx] = PKFxSettings.MaterialFactory.EditorResolveMaterial(batchDesc, this);
 					AssetDatabase.SaveAssets();
 				}
@@ -382,7 +382,7 @@ namespace PopcornFX
 			}
 			foreach (SBatchDesc desc in m_RendererDescs)
 			{
-				PKFxEffectAsset.MaterialUIDToIndex index = m_MaterialIndexes.Find(item => item.m_UID == desc.m_UID && item.m_Quality == PKFxManager.StoredQualityLevel);
+				PKFxEffectAsset.MaterialUIDToIndex index = m_MaterialIndexes.Find(item => item.m_UID == desc.m_UID && item.m_Quality == PKFxManager.StoredQualityLevel && item.m_GPUStorage == desc.m_GPUStorage);
 				m_Materials[index.m_Idx] = PKFxSettings.MaterialFactory.EditorResolveMaterial(desc, this);
 				mats.GetArrayElementAtIndex(index.m_Idx).objectReferenceValue = PKFxSettings.MaterialFactory.EditorResolveMaterial(desc, this);
 				break;

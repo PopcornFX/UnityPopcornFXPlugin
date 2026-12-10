@@ -142,7 +142,7 @@ namespace PopcornFX
 
 							if (binding != null)
 							{
-								List<PKFxEffectAsset.MaterialUIDToIndex> indexes = asset.m_MaterialIndexes.FindAll(item => item.m_UID == rdr.m_UID);
+								List<PKFxEffectAsset.MaterialUIDToIndex> indexes = asset.m_MaterialIndexes.FindAll(item => item.m_UID == rdr.m_UID && item.m_GPUStorage == rdr.m_GPUStorage);
 								if (indexes != null)
 								{
 									foreach (PKFxEffectAsset.MaterialUIDToIndex index in indexes)

@@ -525,9 +525,7 @@ bool	CUnityBatchDrawer_Ribbon::_RenderThread_AllocBillboardingBuffers(const SGen
 		m_ParticleBuffers.m_UVRemap.ResizeIFN(Drawers::GenInput_UVRemap, genInputs.m_GeneratedInputs, m_ParticleBuffers.m_GeneratedInputs, m_VertexCount);
 		m_ParticleBuffers.m_RawTexCoords0.ResizeIFN(Drawers::GenInput_RawUV0, genInputs.m_GeneratedInputs, m_ParticleBuffers.m_GeneratedInputs, m_VertexCount);
 
-		if (_FindAdditionalInput(BasicRendererProperties::SID_Diffuse_Color(), BaseType_Float4, m_AdditionalInputs))
-			m_ParticleBuffers.m_Colors.ResizeIFN(m_VertexCount);
-		if (_FindAdditionalInput(BasicRendererProperties::SID_Diffuse_DiffuseColor(), BaseType_Float4, m_AdditionalInputs))
+		if (HasColorInput(m_AdditionalInputs, m_MaterialDescBillboard.m_Flags.m_ShaderVariationFlags))
 			m_ParticleBuffers.m_Colors.ResizeIFN(m_VertexCount);
 		if (_FindAdditionalInput(BasicRendererProperties::SID_Atlas_TextureID(), BaseType_Float, m_AdditionalInputs))
 			m_ParticleBuffers.m_AtlasId.ResizeIFN(m_VertexCount);
@@ -643,7 +641,7 @@ bool	CUnityBatchDrawer_Ribbon::_RenderThread_SetupBuffersRibbons(const SGenerate
 	{
 		const SRendererFeatureFieldDefinition	&addInput = m_AdditionalInputs[i];
 
-		if ((addInput.m_Name == BasicRendererProperties::SID_Diffuse_Color() || addInput.m_Name == BasicRendererProperties::SID_Diffuse_DiffuseColor()) && addInput.m_Type == BaseType_Float4)
+		if (IsColorInput(addInput, m_MaterialDescBillboard.m_Flags.m_ShaderVariationFlags))
 		{
 			if (!PK_VERIFY(m_ParticleBuffers.m_AdditionalFieldsBuffers.PushBack().Valid()))
 				return false;

@@ -19,7 +19,7 @@ Shader "PopcornFX/URP/ParticleShader"
 		_RotateUVs("Rotate UVs (only used in shader for correct deformation ribbons)", Int) = 0
 		_TransformUVs_RGBOnly("TransformUVs.RGBOnly (only used if transform UVs render feature is activated)", Int) = 0
 		_TransformUVs_RotationCenter("TransformUVs.RotationCenter (only used if transform UVs render feature is activated)", Vector) = (0, 0, 0, 0)
-		_DistortionFactor("Distortion factor [ 0 ; 1 ]", Range(0, 1)) = 0.2
+		_DistortionIntensity("Distortion intensity (same as the editor project setting)", Range(0, 15)) = 1
 	}
 
 	SubShader

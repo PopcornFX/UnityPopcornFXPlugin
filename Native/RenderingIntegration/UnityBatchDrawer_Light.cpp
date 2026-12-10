@@ -11,6 +11,22 @@
 #include <pk_particles/include/Storage/MainMemory/storage_ram.h>
 
 //----------------------------------------------------------------------------
+// Unity point lights use a 1/d^2 falloff: approximate the PopcornFX steepness falloff with a range and intensity correction (fitted for steepness 0..1)
+
+static void	_GetUnityLightFalloffCorrection(float steepness, float &outRangeMul, float &outIntensityMul)
+{
+	static const float	kRangeMul[] = { 1.00f, 1.52f, 1.42f, 1.36f, 1.32f, 1.30f, 1.28f, 1.28f, 1.26f, 1.26f, 1.24f };
+	static const float	kIntensityMul[] = { 0.000001f, 0.00295f, 0.00939f, 0.01708f, 0.02476f, 0.03233f, 0.03958f, 0.04589f, 0.05215f, 0.05761f, 0.06316f };
+	const u32			kLastEntry = u32(PK_ARRAY_COUNT(kRangeMul)) - 1;
+
+	const float	t = PKMin(PKMax(steepness, 0.0f), 1.0f) * kLastEntry;
+	const u32	i = PKMin(u32(t), kLastEntry - 1);
+	const float	f = t - i;
+	outRangeMul = PKLerp(kRangeMul[i], kRangeMul[i + 1], f);
+	outIntensityMul = PKLerp(kIntensityMul[i], kIntensityMul[i + 1], f);
+}
+
+//----------------------------------------------------------------------------
 
 CUnityBatchDrawer_Light::CUnityBatchDrawer_Light()
 {
@@ -57,6 +73,11 @@ bool CUnityBatchDrawer_Light::EmitDrawCall(PopcornFX::SRenderContext &ctx, const
 {
 	(void)ctx;
 	m_LightDatas.Clear();
+	if (!m_LightDatas.Reserve(toEmit.m_TotalParticleCount))
+	{
+		PK_ASSERT_NOT_REACHED();
+		return false;
+	}
 	for (u32 i = 0; i < toEmit.m_DrawRequests.Count(); ++i)
 	{
 		const Drawers::SLight_DrawRequest *lightRequest = static_cast<const Drawers::SLight_DrawRequest *>(toEmit.m_DrawRequests[i]);
@@ -117,7 +138,8 @@ bool	CUnityBatchDrawer_Light::_UpdateThread_IssueDrawCallLight(const Drawers::SL
 	PK_ASSERT(!lightRequest->Empty());
 	PK_ASSERT(totalParticleCount > 0);
 
-	if (!m_LightDatas.Reserve(totalParticleCount))
+	const u32		firstLight = m_LightDatas.Count();
+	if (!m_LightDatas.Reserve(firstLight + totalParticleCount))
 	{
 		PK_ASSERT_NOT_REACHED();
 		return false;
@@ -142,6 +164,10 @@ bool	CUnityBatchDrawer_Light::_UpdateThread_IssueDrawCallLight(const Drawers::SL
 
 	static const float		kMinLightSize = 1e-3f;
 	static const float		kLightRadiusMultiplier = 1.0f;
+
+	float	rangeMul = 1.0f;
+	float	intensityMul = 1.0f;
+	_GetUnityLightFalloffCorrection(bbRequest.m_AttenuationSteepness, rangeMul, intensityMul);
 
 	const u32	pageCount = lockedStream->PageCount();
 	for (u32 pagei = 0; pagei < pageCount; ++pagei)
@@ -191,12 +217,14 @@ bool	CUnityBatchDrawer_Light::_UpdateThread_IssueDrawCallLight(const Drawers::SL
 
 			lightdata.m_Position = positions[parti];
 			lightdata.m_Color = CFloat4(colors[parti].Normalized(), 1.0f);
-			lightdata.m_Range = radius;
-			lightdata.m_Intensity = colors[parti].Length();
+			lightdata.m_Range = radius * rangeMul;
+			lightdata.m_Intensity = colors[parti].Length() * intensityMul * radius * radius;
 		}
 	}
 
-	::OnSetLightsBuffer(m_LightDatas.RawDataPointer(), totalParticleCount);
+	const u32	lightCount = m_LightDatas.Count() - firstLight;
+	if (lightCount > 0)
+		::OnSetLightsBuffer(m_LightDatas.RawDataPointer() + firstLight, lightCount);
 	return true;
 }
 

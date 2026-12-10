@@ -85,6 +85,8 @@ namespace	ShaderVariationFlags
 
 bool	IsAlphaRemapCursorInput(const PopcornFX::SRendererFeatureFieldDefinition &field);
 bool	HasAlphaRemapCursorInput(const PopcornFX::TMemoryView<const PopcornFX::SRendererFeatureFieldDefinition> &additionalInputs);
+bool	IsColorInput(const PopcornFX::SRendererFeatureFieldDefinition &field, u32 shaderVariationFlags);
+bool	HasColorInput(const PopcornFX::TMemoryView<const PopcornFX::SRendererFeatureFieldDefinition> &additionalInputs, u32 shaderVariationFlags);
 
 //----------------------------------------------------------------------------
 

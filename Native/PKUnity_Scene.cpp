@@ -1577,6 +1577,11 @@ void	CPKFXScene::RegisterGPUStorageBatch(CUnityGPUStorageBatch *batch)
 {
 	if (!PK_VERIFY(batch != null))
 		return;
+	{
+		PK_SCOPEDLOCK(m_GPUStoragePendingRecordsLock);
+		if (!m_GPUStorageRenderBatches.Contains(batch))
+			PK_VERIFY(m_GPUStorageRenderBatches.PushBack(batch).Valid());
+	}
 	PK_SCOPEDLOCK(m_GPUStorageBatchesLock);
 	// Setup may run on the render thread while another thread tears
 	// down a previous instance, so guard against duplicate inserts.
@@ -1594,6 +1599,12 @@ void	CPKFXScene::UnregisterGPUStorageBatch(CUnityGPUStorageBatch *batch)
 {
 	if (batch == null)
 		return;
+	{
+		PK_SCOPEDLOCK(m_GPUStoragePendingRecordsLock);
+		const CGuid	index = m_GPUStorageRenderBatches.IndexOf(batch);
+		if (index.Valid())
+			m_GPUStorageRenderBatches.Remove(index);
+	}
 	PK_SCOPEDLOCK(m_GPUStorageBatchesLock);
 	for (u32 i = 0; i < m_GPUStorageBatches.Count(); ++i)
 	{
@@ -1654,6 +1665,10 @@ void	CPKFXScene::RecordGPUStorageBatchesIFN()
 	u64	submittedMarks[__D3D12TaskQueue_Count];
 	for (u32 q = 0; q < __D3D12TaskQueue_Count; ++q)
 		submittedMarks[q] = D3D12_SubmittedTaskMark(static_cast<ED3D12TaskQueue>(q));
+
+	// Before recording: a batch emitted this frame still has its pending record and is skipped
+	for (CUnityGPUStorageBatch *batch : m_GPUStorageRenderBatches)
+		batch->RenderThreadClearIFN();
 
 	u32	stillPendingCount = 0;
 	for (u32 i = 0; i < m_GPUStoragePendingRecords.Count(); ++i)

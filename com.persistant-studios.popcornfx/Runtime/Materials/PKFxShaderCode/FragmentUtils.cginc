@@ -120,7 +120,7 @@ float4	SampleSpriteGradTexture(float2 uv, float2 dUVdx, float2 dUVdy)
 //------------------------------------------
 #if	(PK_HAS_DISTORTION || PK_HAS_SOFT)
 	float	_InvSoftnessDistance;
-	float	_DistortionFactor;
+	float	_DistortionIntensity;
 
 	#if	USE_HDRP
 		#define	LINEARIZE_DEPTH(x)		LinearEyeDepth(x, _ZBufferParams)

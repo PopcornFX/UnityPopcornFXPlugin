@@ -32,25 +32,31 @@ using namespace PopcornFX;
 
 //----------------------------------------------------------------------------
 
-void	CDX12BufferHandles::DestroyD3D12()
+void	CDX12BufferHandles::RetireHostVisible(u32 iBuffer)
 {
 #if	(PK_PARTICLES_UPDATER_USE_D3D12 != 0)
 	const bool	canRetire = CRuntimeManager::IsInstanceInitialized();
 #else
 	const bool	canRetire = false;
 #endif
-	for (u32 iBuffer = 0; iBuffer < SBufferHandles::HOST_VISIBLE_BUFFER_NUMBER; ++iBuffer)
+	if (m_D3D12HostVisible[iBuffer] != null)
 	{
-		if (m_D3D12HostVisible[iBuffer] != null)
-		{
-			if (canRetire)
-				CRuntimeManager::Instance().GetScene().RetireD3D12Resource(m_D3D12HostVisible[iBuffer]);
-			else
-				m_D3D12HostVisible[iBuffer]->Release();
-		}
-		m_D3D12HostVisible[iBuffer] = null;
-		m_D3D12SizeHostVisible[iBuffer] = -1;
+		if (canRetire)
+			CRuntimeManager::Instance().GetScene().RetireD3D12Resource(m_D3D12HostVisible[iBuffer]);
+		else
+			m_D3D12HostVisible[iBuffer]->Release();
 	}
+	m_D3D12HostVisible[iBuffer] = null;
+	m_D3D12SizeHostVisible[iBuffer] = -1;
+	m_D3D12FenceHostVisible[iBuffer] = 0;
+}
+
+//----------------------------------------------------------------------------
+
+void	CDX12BufferHandles::DestroyD3D12()
+{
+	for (u32 iBuffer = 0; iBuffer < SBufferHandles::HOST_VISIBLE_BUFFER_NUMBER; ++iBuffer)
+		RetireHostVisible(iBuffer);
 }
 
 //----------------------------------------------------------------------------
@@ -215,16 +221,20 @@ void	*CDX12Data::BeginModifyNativeBuffer(SBufferHandles &bufferHandle, bool isId
 	else
 	{
 		CDX12BufferHandles		*bufferHandleDX12 = static_cast<CDX12BufferHandles*>(bufferHandle.m_Buffer.Get());
+		IUnityGraphicsD3D12v8	*unityD3D12 = CRuntimeManager::Instance().GetUnityGraphicsD3D12();
+		ID3D12Fence				*frameFence = (unityD3D12 != null) ? unityD3D12->GetFrameFence() : null;
+
+		// Still read by a frame in flight: retire it instead of overwriting it
+		if (bufferHandleDX12->m_D3D12HostVisible[m_CurrentBuffIdx] != null &&
+			frameFence != null &&
+			frameFence->GetCompletedValue() < bufferHandleDX12->m_D3D12FenceHostVisible[m_CurrentBuffIdx])
+			bufferHandleDX12->RetireHostVisible(m_CurrentBuffIdx);
 
 		// Resize the current host visible buffer:
 		if (bufferHandleDX12->m_D3D12HostVisible[m_CurrentBuffIdx] == null ||
 			bufferHandleDX12->m_D3D12SizeHostVisible[m_CurrentBuffIdx] < s32(fullSize))
 		{
-			if (bufferHandleDX12->m_D3D12HostVisible[m_CurrentBuffIdx] != null)
-			{
-				bufferHandleDX12->m_D3D12HostVisible[m_CurrentBuffIdx]->Release();
-				bufferHandleDX12->m_D3D12HostVisible[m_CurrentBuffIdx] = null;
-			}
+			bufferHandleDX12->RetireHostVisible(m_CurrentBuffIdx);
 
 			ID3D12Device	*device = CRuntimeManager::Instance().GetDeviceD3D12();
 			PK_ASSERT(device != null);
@@ -269,6 +279,7 @@ void	*CDX12Data::BeginModifyNativeBuffer(SBufferHandles &bufferHandle, bool isId
 			return null;
 		}
 		bufferHandleDX12->m_D3D12CopySize[m_CurrentBuffIdx] = fullSize;
+		bufferHandleDX12->m_D3D12FenceHostVisible[m_CurrentBuffIdx] = (unityD3D12 != null) ? unityD3D12->GetNextFrameFenceValue() : 0;
 
 		D3D12_RANGE		readRange = { };
 		readRange.Begin = 0;
@@ -325,6 +336,27 @@ void	CDX12Data::EndModifyNativeBuffer(SBufferHandles &bufferHandle, bool isIdxBu
 
 		PK_ASSERT(CRuntimeManager::Instance().GetDeviceD3D12() != null);
 
+		const u64	copySize = PKMin<u64>(bufferHandleDX12->m_D3D12CopySize[m_CurrentBuffIdx], deviceLocalBuff->GetDesc().Width);
+
+		// On Unity's command list: ordered with its draws, which may still read this buffer
+		IUnityGraphicsD3D12v8				*unityD3D12 = CRuntimeManager::Instance().GetUnityGraphicsD3D12();
+		UnityGraphicsD3D12RecordingState	recordingState = {};
+		if (unityD3D12 != null &&
+			unityD3D12->CommandRecordingState(&recordingState) &&
+			recordingState.commandList != null)
+		{
+			unityD3D12->RequestResourceState(deviceLocalBuff, D3D12_RESOURCE_STATE_COPY_DEST);
+			recordingState.commandList->CopyBufferRegion(deviceLocalBuff, 0, hostVisibleBuff, 0, copySize);
+			unityD3D12->RequestResourceState(deviceLocalBuff, D3D12_RESOURCE_STATE_GENERIC_READ);
+			return;
+		}
+		static bool	s_FallbackLogged = false;
+		if (!s_FallbackLogged)
+		{
+			s_FallbackLogged = true;
+			CLog::Log(PK_WARN, "CDX12Data::EndModifyNativeBuffer: no Unity D3D12 command list, copying on the plugin queue (not synchronized with Unity draws)");
+		}
+
 		if (m_NeedCommandReset[m_CurrentBuffIdx])
 		{
 			result = m_CommandAllocator[m_CurrentBuffIdx]->Reset();
@@ -344,7 +376,6 @@ void	CDX12Data::EndModifyNativeBuffer(SBufferHandles &bufferHandle, bool isIdxBu
 			m_NeedCommandReset[m_CurrentBuffIdx] = false;
 		}
 
-		const u64	copySize = PKMin<u64>(bufferHandleDX12->m_D3D12CopySize[m_CurrentBuffIdx], deviceLocalBuff->GetDesc().Width);
 		m_CommandList[m_CurrentBuffIdx]->CopyBufferRegion(deviceLocalBuff, 0, hostVisibleBuff, 0, copySize);
 	}
 }

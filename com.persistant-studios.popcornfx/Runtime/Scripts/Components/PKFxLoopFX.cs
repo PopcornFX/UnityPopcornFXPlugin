@@ -18,23 +18,27 @@ namespace PopcornFX
 			if (m_Fx == null)
 				m_Fx = GetComponent<PKFxEmitter>();
 			if (m_Fx == null)
-				Debug.LogError("[PopcornFX] Could not retrieve the PKFXFx to loop...");
+				Debug.LogError("[PopcornFX] Could not retrieve the PKFxEmitter to loop...", this);
 		}
 
 		// Update is called once per frame
 		void Update()
 		{
-			if (m_Fx == null)
+			if (m_Fx == null || m_LoopTime <= 0.0f)
 				return;
-			float frameDt = Time.smoothDeltaTime * PKFxManager.TimeMultiplier;
+			float frameDt = (PKFxManager.UseFixedDT ? Time.fixedDeltaTime : Time.smoothDeltaTime) * PKFxManager.TimeMultiplier;
 			m_CurTime += frameDt;
-			while (m_CurTime - m_LoopTime > 0)
+			if (m_CurTime < m_LoopTime)
+				return;
+			m_CurTime %= m_LoopTime;
+			if (m_Fx.Alive)
 			{
-				if (m_Fx.Alive)
-					m_Fx.TerminateEffect();
-				m_CurTime -= m_LoopTime;
-				m_Fx.StartEffectWithDt(m_CurTime);
+				// Stopped by the user: let it die, the loop resumes once it is no longer alive
+				if (m_Fx.Stopped)
+					return;
+				m_Fx.TerminateEffect();
 			}
+			m_Fx.StartEffectWithDt(m_CurTime);
 		}
 	}
 }

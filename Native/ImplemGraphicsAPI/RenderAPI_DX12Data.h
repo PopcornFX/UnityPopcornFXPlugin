@@ -27,6 +27,7 @@ public:
 	ID3D12Resource	*m_D3D12HostVisible[SBufferHandles::HOST_VISIBLE_BUFFER_NUMBER];
 	s32				m_D3D12SizeHostVisible[SBufferHandles::HOST_VISIBLE_BUFFER_NUMBER];
 	u32				m_D3D12CopySize[SBufferHandles::HOST_VISIBLE_BUFFER_NUMBER];
+	u64				m_D3D12FenceHostVisible[SBufferHandles::HOST_VISIBLE_BUFFER_NUMBER];	// Unity frame fence value of the last copy
 
 	void	InitD3D12()
 	{
@@ -35,8 +36,11 @@ public:
 			m_D3D12HostVisible[iBuffer] = null;
 			m_D3D12SizeHostVisible[iBuffer] = -1;
 			m_D3D12CopySize[iBuffer] = 0;
+			m_D3D12FenceHostVisible[iBuffer] = 0;
 		}
 	}
+
+	void	RetireHostVisible(u32 iBuffer);
 
 	void	DestroyD3D12();
 

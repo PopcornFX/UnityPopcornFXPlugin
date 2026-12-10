@@ -699,13 +699,13 @@ namespace PopcornFX
 
 		[SerializeField]
 		[HideInInspector]
-		[Tooltip("URP only. Strength of the distortion particles, written into the materials when effects are imported.")]
-		public float m_DistortionFactor = 0.2f;
+		[Tooltip("URP only. Same as the editor's Distortion Intensity project setting, written into the materials when effects are imported.")]
+		public float m_DistortionIntensity = 1.0f;
 		[HideInInspector]
-		public static float DistortionFactor
+		public static float DistortionIntensity
 		{
-			get { return Instance.m_DistortionFactor; }
-			set { Instance.m_DistortionFactor = value; }
+			get { return Instance.m_DistortionIntensity; }
+			set { Instance.m_DistortionIntensity = value; }
 		}
 
 		[SerializeField]

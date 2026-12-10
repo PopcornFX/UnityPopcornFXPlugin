@@ -119,13 +119,13 @@ float4	frag(SVertexOutput i) : SV_Target
 	#if	PK_HAS_DISTORTION
 		float4	color = i.Color;
 		#if USE_URP		//Forward
-			float3	baseDisto = diffuse.xyz - float3(0.50196, 0.50196, 0.0);
+			// Same as the editor: DistortionColor * (2 * map - 1) * distance fade, then its post-FX scale (0.0125 * intensity)
+			float2	baseDisto = color.rg * (diffuse.rg * 2.0f - 1.00392f);
+			float	distoFade = min(fragDepth / _ProjectionParams.y - 1.0f, sqrt(10.0f / fragDepth));
 			#if	PK_HAS_SOFT
-				diffuse.rg = float2(depthfade, depthfade) * baseDisto.xy / (fragDepth);
-			#else
-				diffuse.rg = baseDisto.rg;
+				distoFade *= depthfade;
 			#endif
-			float2 distoScreenUV = screenUV + (diffuse.xy * _DistortionFactor);
+			float2 distoScreenUV = screenUV + baseDisto * (distoFade * 0.0125f * _DistortionIntensity);
 			#if	UNITY_UV_STARTS_AT_TOP
 				distoScreenUV.y = 1 - distoScreenUV.y;
 			#endif

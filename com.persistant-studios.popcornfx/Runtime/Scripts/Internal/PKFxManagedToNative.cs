@@ -426,7 +426,7 @@ namespace PopcornFX
 		//----------------------------------------------------------------------------
 
 		private const string	m_UnityVersion = "Unity 2019.4 and up";
-		public const string m_PluginVersion = "2.26.0 for " + m_UnityVersion;
+		public const string m_PluginVersion = "2.26.1 for " + m_UnityVersion;
 		public static string	m_CurrentVersionString = "";
 		public static bool		m_IsStarted = false;
 		public static string	m_DistortionLayer = "PopcornFX_Disto";
@@ -978,7 +978,9 @@ namespace PopcornFX
 			desc.m_Slice = desc.m_RenderingObject.AddComponent<MeshFilter>();
 			Mesh mesh = desc.m_Slice.mesh;
 
-			mesh.MarkDynamic();
+			// D3D12 puts dynamic meshes on upload heaps, which the native plugin would rewrite while in-flight frames read them
+			if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Direct3D12)
+				mesh.MarkDynamic();
 			mesh.Clear();
 
 			// Load the default size configuration

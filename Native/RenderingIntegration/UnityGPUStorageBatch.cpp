@@ -330,8 +330,32 @@ bool	CUnityGPUStorageBatch::_Upload(	ID3D12Device *device, IUnityGraphicsD3D12v8
 
 	unityD3D12->RequestResourceState(dst, D3D12_RESOURCE_STATE_COPY_DEST);
 	cmdList->CopyBufferRegion(dst, dstOffset, uploadResource, uploadOffset, byteSize);
-	unityD3D12->NotifyResourceState(dst, static_cast<D3D12_RESOURCE_STATES>(dstState), false);
+	unityD3D12->RequestResourceState(dst, static_cast<D3D12_RESOURCE_STATES>(dstState));
 	return true;
+}
+
+//----------------------------------------------------------------------------
+
+// Caller holds m_Lock
+void	CUnityGPUStorageBatch::_ClearArgs(const SConfiguredBuffers &buffers, IUnityGraphicsD3D12v8 *unityD3D12, ID3D12GraphicsCommandList *cmdList, u32 fromSlot)
+{
+	if (m_ArgsLiveSlotCount <= fromSlot)
+		return;
+
+	ID3D12Resource	*uploadResource = null;
+	u32				uploadOffset = 0;
+	void			*uploadData = m_UploadRing.Alloc(CRuntimeManager::Instance().GetDeviceD3D12(), sizeof(u32), uploadResource, uploadOffset);
+	if (uploadData == null)
+		return;
+	*static_cast<u32*>(uploadData) = 0;
+	unityD3D12->RequestResourceState(buffers.m_IndirectArgsResource, D3D12_RESOURCE_STATE_COPY_DEST);
+	for (u32 set = 0; set < m_IndirectArgsSetCount; ++set)
+	{
+		for (u32 i = fromSlot; i < m_ArgsLiveSlotCount; ++i)
+			cmdList->CopyBufferRegion(buffers.m_IndirectArgsResource, _InstanceCountByteOffset(set, i, buffers.m_SlotCapacity), uploadResource, uploadOffset, sizeof(u32));
+	}
+	unityD3D12->RequestResourceState(buffers.m_IndirectArgsResource, D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT);
+	m_ArgsLiveSlotCount = fromSlot;
 }
 
 //----------------------------------------------------------------------------
@@ -517,12 +541,13 @@ bool	CUnityGPUStorageBatch::_PrepareMirror(TMemoryView<const Drawers::SBase_Draw
 	if (!buffers.m_Configured)
 		return true;
 
-	// A deferred mirror outlives the collected frame
+	// Held until the frame fence: the recorded copies run after the collected frame releases its stream buffers
 	CRuntimeManager	&manager = CRuntimeManager::Instance();
 	CPKFXScene::ED3D12TaskQueue	taskQueue = CPKFXScene::D3D12TaskQueue_Particles;
 	m_PendingMirrorDeferred = manager.GetScene().IsGPUStorageMirrorDeferred(taskQueue);
+	m_LastMirrorDeferred = m_PendingMirrorDeferred;
 	m_PendingTaskQueue = taskQueue;
-	m_SourceResourcesHeld = m_PendingMirrorDeferred;
+	m_SourceResourcesHeld = true;
 	// After the update fence: this frame's sim tasks are all enqueued
 	m_PendingTaskMark = m_PendingMirrorDeferred ? manager.GetScene().D3D12_EnqueuedTaskMark(taskQueue) : 0;
 	for (const SSlot &slot : m_Slots)
@@ -667,24 +692,7 @@ bool	CUnityGPUStorageBatch::_Record(const SConfiguredBuffers &buffers, IUnityGra
 
 	if (newConfig)
 		m_ArgsLiveSlotCount = 0;
-	if (m_ArgsLiveSlotCount > usedSlotCount)
-	{
-		ID3D12Resource	*uploadResource = null;
-		u32				uploadOffset = 0;
-		void			*uploadData = m_UploadRing.Alloc(device, sizeof(u32), uploadResource, uploadOffset);
-		if (uploadData != null)
-		{
-			*static_cast<u32*>(uploadData) = 0;
-			unityD3D12->RequestResourceState(buffers.m_IndirectArgsResource, D3D12_RESOURCE_STATE_COPY_DEST);
-			for (u32 set = 0; set < m_IndirectArgsSetCount; ++set)
-			{
-				for (u32 i = usedSlotCount; i < m_ArgsLiveSlotCount; ++i)
-					cmdList->CopyBufferRegion(buffers.m_IndirectArgsResource, _InstanceCountByteOffset(set, i, buffers.m_SlotCapacity), uploadResource, uploadOffset, sizeof(u32));
-			}
-			unityD3D12->NotifyResourceState(buffers.m_IndirectArgsResource, D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT, false);
-			m_ArgsLiveSlotCount = usedSlotCount;
-		}
-	}
+	_ClearArgs(buffers, unityD3D12, cmdList, usedSlotCount);
 
 	if (constants.m_HasBillboardInfo && buffers.m_BillboardInfoCount > 0)
 	{
@@ -741,9 +749,27 @@ bool	CUnityGPUStorageBatch::_Record(const SConfiguredBuffers &buffers, IUnityGra
 		barrier.AddBarrier(resource, D3D12_RESOURCE_STATE_COPY_SOURCE, PK_BUFFER_GPU_D3D12_DEFAULT_STATE);
 	barrier.ExecuteBarrier(cmdList);
 
-	unityD3D12->NotifyResourceState(buffers.m_SOAResource, static_cast<D3D12_RESOURCE_STATES>(srvState | D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER), false);
-	unityD3D12->NotifyResourceState(buffers.m_IndirectArgsResource, D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT, false);
+	// Request, not Notify: the copies left both buffers in COPY_DEST, Unity must add the barrier before the draw
+	unityD3D12->RequestResourceState(buffers.m_SOAResource, static_cast<D3D12_RESOURCE_STATES>(srvState | D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER));
+	unityD3D12->RequestResourceState(buffers.m_IndirectArgsResource, D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT);
 	return true;
+}
+
+//----------------------------------------------------------------------------
+
+void	CUnityGPUStorageBatch::RenderThreadClearIFN()
+{
+	PK_SCOPEDLOCK(m_Lock);
+	// Mirrors prepared on the game thread are only re-emitted on update frames
+	if (m_HasPendingRecord || m_LastMirrorDeferred || m_ArgsLiveSlotCount == 0 || !m_Configured.m_Configured)
+		return;
+
+	IUnityGraphicsD3D12v8				*unityD3D12 = CRuntimeManager::Instance().GetUnityGraphicsD3D12();
+	UnityGraphicsD3D12RecordingState	recordingState = {};
+	if (unityD3D12 == null || !unityD3D12->CommandRecordingState(&recordingState) || recordingState.commandList == null)
+		return;
+	m_UploadRing.BeginFrame(unityD3D12);
+	_ClearArgs(m_Configured, unityD3D12, recordingState.commandList, 0);
 }
 
 //----------------------------------------------------------------------------

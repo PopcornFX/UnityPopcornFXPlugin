@@ -563,15 +563,25 @@ bool	CUnityBatchDrawer_Billboard_GPU::_RenderThread_SetupBuffersGeomBillboards(c
 		void											*rawptr = Mem::AdvanceRawPointer(mappedVtxBuffer, rawBufferOffset * m_UnityMeshInfo.m_VBElemCount);
 		const SRendererFeatureFieldDefinition			&addInput = m_AdditionalInputs[i];
 
-		if ((addInput.m_Name == BasicRendererProperties::SID_Diffuse_Color() || addInput.m_Name == BasicRendererProperties::SID_Diffuse_DiffuseColor()) && addInput.m_Type == BaseType_Float4)
+		if (IsColorInput(addInput, m_MaterialDescBillboard.m_Flags.m_ShaderVariationFlags))
 		{
-			if (!PK_VERIFY(m_ParticleBuffers.m_AdditionalFieldsBuffers.PushBack().Valid()))
-				return false;
-			Drawers::SCopyFieldDesc		&field = m_ParticleBuffers.m_AdditionalFieldsBuffers.Last();
-			field.m_AdditionalInputIndex = i;
-			field.m_Storage.m_Count = m_VertexCount;
-			field.m_Storage.m_RawDataPtr = (u8*)rawptr;
-			field.m_Storage.m_Stride = sizeof(CFloat4);
+			if (addInput.m_Type == BaseType_Float4)
+			{
+				if (!PK_VERIFY(m_ParticleBuffers.m_AdditionalFieldsBuffers.PushBack().Valid()))
+					return false;
+				Drawers::SCopyFieldDesc		&field = m_ParticleBuffers.m_AdditionalFieldsBuffers.Last();
+				field.m_AdditionalInputIndex = i;
+				field.m_Storage.m_Count = m_VertexCount;
+				field.m_Storage.m_RawDataPtr = (u8*)rawptr;
+				field.m_Storage.m_Stride = sizeof(CFloat4);
+			}
+			else
+			{
+				// The copy job cannot widen a float3 color to this float4 slot
+				CFloat4	*colors = static_cast<CFloat4*>(rawptr);
+				for (u32 j = 0; j < m_VertexCount; ++j)
+					colors[j] = CFloat4(1.0f);
+			}
 			rawBufferOffset += sizeof(float) * 4;
 		}
 		else if (IsAlphaRemapCursorInput(addInput))
